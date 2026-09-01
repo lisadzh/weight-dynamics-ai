@@ -1,6 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,6 +23,9 @@ class Settings(BaseSettings):
     environment: Literal["local", "test", "production"] = "local"
     debug: bool = False
     api_v1_prefix: str = "/api/v1"
+    database_url: SecretStr = SecretStr(
+        "postgresql+psycopg://weight_ai:replace-me@127.0.0.1:5432/weight_dynamics"
+    )
 
 
 @lru_cache
