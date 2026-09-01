@@ -3,6 +3,8 @@ from typing import Literal
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+from weight_dynamics.core.config import get_settings
+
 
 class HealthResponse(BaseModel):
     """Response returned by the API health endpoint."""
@@ -12,13 +14,16 @@ class HealthResponse(BaseModel):
     version: str
 
 
+settings = get_settings()
+
 app = FastAPI(
-    title="Weight Dynamics AI API",
+    title=settings.app_name,
     description=(
         "REST API for body-weight data management, forecasting, "
         "explainability, and personalized recommendations."
     ),
-    version="0.1.0",
+    version=settings.app_version,
+    debug=settings.debug,
     docs_url="/docs",
     redoc_url="/redoc",
     openapi_url="/api/openapi.json",
@@ -32,7 +37,7 @@ app = FastAPI(
 
 
 @app.get(
-    "/api/v1/health",
+    f"{settings.api_v1_prefix}/health",
     response_model=HealthResponse,
     tags=["System"],
     summary="Check API health",
@@ -43,5 +48,5 @@ async def health_check() -> HealthResponse:
     return HealthResponse(
         status="ok",
         service="weight-dynamics-ai-api",
-        version=app.version,
+        version=settings.app_version,
     )
