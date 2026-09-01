@@ -1,0 +1,1 @@
+"""Weight Dynamics AI application package."""
