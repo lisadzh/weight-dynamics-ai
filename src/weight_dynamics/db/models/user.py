@@ -20,7 +20,9 @@ from weight_dynamics.db.base import Base
 from weight_dynamics.db.mixins import TimestampMixin, UUIDPrimaryKeyMixin
 
 if TYPE_CHECKING:
+    from weight_dynamics.db.models.daily_health_record import DailyHealthRecord
     from weight_dynamics.db.models.weight_measurement import WeightMeasurement
+
 
 class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     """Application user and owner of personal data."""
@@ -56,6 +58,13 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
         order_by="WeightMeasurement.measured_at",
+    )
+
+    daily_health_records: Mapped[list[DailyHealthRecord]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="DailyHealthRecord.record_date",
     )
 
 
