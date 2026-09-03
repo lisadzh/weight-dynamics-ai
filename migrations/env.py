@@ -3,6 +3,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+import weight_dynamics.db.models  # noqa: F401
 from weight_dynamics.core.config import get_settings
 from weight_dynamics.db.base import Base
 
