@@ -1,0 +1,19 @@
+# Use Linux line endings for cross-platform project files.
+* text=auto eol=lf
+
+# Keep native Windows scripts compatible with Windows.
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Never process binary files as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.joblib binary
+*.pkl binary
+*.onnx binary
