@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import (
@@ -18,6 +19,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from weight_dynamics.db.base import Base
 from weight_dynamics.db.mixins import TimestampMixin, UUIDPrimaryKeyMixin
 
+if TYPE_CHECKING:
+    from weight_dynamics.db.models.weight_measurement import WeightMeasurement
 
 class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     """Application user and owner of personal data."""
@@ -46,6 +49,13 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
         uselist=False,
+    )
+
+    weight_measurements: Mapped[list[WeightMeasurement]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="WeightMeasurement.measured_at",
     )
 
 
