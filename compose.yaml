@@ -22,5 +22,27 @@ services:
       retries: 10
       start_period: 10s
 
+  db-test:
+    image: postgres:17.11-alpine
+    profiles: ["test"]
+    shm_size: 128mb
+    environment:
+      POSTGRES_DB: weight_dynamics_test
+      POSTGRES_USER: weight_ai_test
+      POSTGRES_PASSWORD: weight_ai_test_password
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - "127.0.0.1:5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test:
+        ["CMD-SHELL", "pg_isready -U weight_ai_test -d weight_dynamics_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
 volumes:
   postgres_data:
