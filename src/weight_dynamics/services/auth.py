@@ -1,16 +1,24 @@
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from weight_dynamics.core.security import hash_password
+from weight_dynamics.core.security import hash_password, verify_password
 from weight_dynamics.db.models import User, UserProfile
 from weight_dynamics.repositories import UserRepository
 from weight_dynamics.schemas import UserRegisterRequest
 
 EMAIL_UNIQUE_CONSTRAINT = "ix_users_email"
 
+DUMMY_PASSWORD_HASH = hash_password(
+    "dummy-password-used-only-for-timing-protection",
+)
+
 
 class EmailAlreadyRegisteredError(Exception):
     """Raised when registration uses an email that already exists."""
+
+
+class InvalidCredentialsError(Exception):
+    """Raised when credentials cannot authenticate an active user."""
 
 
 class AuthService:
@@ -55,6 +63,27 @@ class AuthService:
                 raise EmailAlreadyRegisteredError from exc
 
             raise
+
+        return user
+
+    def authenticate(
+        self,
+        email: str,
+        password: str,
+    ) -> User:
+        """Authenticate an active user using an email and password."""
+
+        normalized_email = email.strip().lower()
+        user = self._users.get_by_email(normalized_email)
+
+        password_hash = user.password_hash if user is not None else DUMMY_PASSWORD_HASH
+        password_is_valid = verify_password(
+            password,
+            password_hash,
+        )
+
+        if user is None or not password_is_valid or not user.is_active:
+            raise InvalidCredentialsError
 
         return user
 
