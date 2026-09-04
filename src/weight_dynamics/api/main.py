@@ -3,6 +3,7 @@ from typing import Literal
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+from weight_dynamics.api.routers import auth_router
 from weight_dynamics.core.config import get_settings
 
 
@@ -29,10 +30,19 @@ app = FastAPI(
     openapi_url="/api/openapi.json",
     openapi_tags=[
         {
+            "name": "Authentication",
+            "description": "User registration and access token operations.",
+        },
+        {
             "name": "System",
             "description": "Service availability and technical status.",
-        }
+        },
     ],
+)
+
+app.include_router(
+    auth_router,
+    prefix=settings.api_v1_prefix,
 )
 
 
