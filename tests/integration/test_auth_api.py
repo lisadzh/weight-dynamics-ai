@@ -211,3 +211,122 @@ def test_login_endpoint_rejects_unknown_email(
         "detail": "Incorrect email or password.",
     }
     assert response.headers["www-authenticate"] == "Bearer"
+
+
+def register_and_login(
+    api_client: TestClient,
+    *,
+    email: str,
+) -> tuple[UUID, str]:
+    """Register a user and return its identifier and access token."""
+
+    password = "secure-current-user-password"
+
+    register_response = api_client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": email,
+            "password": password,
+            "profile": {
+                "display_name": "Current User",
+                "timezone": "Europe/Warsaw",
+            },
+        },
+    )
+
+    assert register_response.status_code == 201
+
+    login_response = api_client.post(
+        "/api/v1/auth/login",
+        data={
+            "username": email,
+            "password": password,
+        },
+    )
+
+    assert login_response.status_code == 200
+
+    return (
+        UUID(register_response.json()["id"]),
+        login_response.json()["access_token"],
+    )
+
+
+def test_current_user_endpoint_returns_authenticated_user(
+    api_client: TestClient,
+) -> None:
+    user_id, access_token = register_and_login(
+        api_client,
+        email="current.user@example.com",
+    )
+
+    response = api_client.get(
+        "/api/v1/users/me",
+        headers={
+            "Authorization": f"Bearer {access_token}",
+        },
+    )
+
+    assert response.status_code == 200
+    assert UUID(response.json()["id"]) == user_id
+    assert response.json()["email"] == "current.user@example.com"
+    assert response.json()["profile"]["display_name"] == "Current User"
+
+
+def test_current_user_endpoint_requires_token(
+    api_client: TestClient,
+) -> None:
+    response = api_client.get("/api/v1/users/me")
+
+    assert response.status_code == 401
+    assert response.json() == {
+        "detail": "Not authenticated",
+    }
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_current_user_endpoint_rejects_invalid_token(
+    api_client: TestClient,
+) -> None:
+    response = api_client.get(
+        "/api/v1/users/me",
+        headers={
+            "Authorization": "Bearer invalid-token",
+        },
+    )
+
+    assert response.status_code == 401
+    assert response.json() == {
+        "detail": "Could not validate credentials.",
+    }
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_current_user_endpoint_rejects_inactive_user(
+    api_client: TestClient,
+    integration_engine: Engine,
+) -> None:
+    user_id, access_token = register_and_login(
+        api_client,
+        email="inactive.token@example.com",
+    )
+
+    with Session(integration_engine) as session:
+        user = UserRepository(session).get_by_id(user_id)
+
+        assert user is not None
+
+        user.is_active = False
+        session.commit()
+
+    response = api_client.get(
+        "/api/v1/users/me",
+        headers={
+            "Authorization": f"Bearer {access_token}",
+        },
+    )
+
+    assert response.status_code == 401
+    assert response.json() == {
+        "detail": "Could not validate credentials.",
+    }
