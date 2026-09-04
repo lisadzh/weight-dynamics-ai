@@ -8,7 +8,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from weight_dynamics.api.main import app
-from weight_dynamics.core.security import verify_password
+from weight_dynamics.core.security import decode_access_token, verify_password
 from weight_dynamics.db.models import User
 from weight_dynamics.db.session import get_db_session
 from weight_dynamics.repositories import UserRepository
@@ -126,3 +126,88 @@ def test_register_endpoint_rejects_invalid_request(
 
     with Session(integration_engine) as session:
         assert UserRepository(session).get_by_email("invalid-api@example.com") is None
+
+
+def test_login_endpoint_returns_bearer_token(
+    api_client: TestClient,
+) -> None:
+    password = "secure-login-password"
+
+    register_response = api_client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "login.api@example.com",
+            "password": password,
+        },
+    )
+
+    assert register_response.status_code == 201
+
+    registered_user_id = UUID(
+        register_response.json()["id"],
+    )
+
+    login_response = api_client.post(
+        "/api/v1/auth/login",
+        data={
+            "username": " LOGIN.API@example.com ",
+            "password": password,
+        },
+    )
+
+    assert login_response.status_code == 200
+
+    response_data = login_response.json()
+
+    assert response_data["token_type"] == "bearer"
+    assert response_data["expires_in"] == 1800
+    assert (
+        decode_access_token(
+            response_data["access_token"],
+        )
+        == registered_user_id
+    )
+
+
+def test_login_endpoint_rejects_wrong_password(
+    api_client: TestClient,
+) -> None:
+    api_client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "wrong.login@example.com",
+            "password": "correct-login-password",
+        },
+    )
+
+    response = api_client.post(
+        "/api/v1/auth/login",
+        data={
+            "username": "wrong.login@example.com",
+            "password": "incorrect-login-password",
+        },
+    )
+
+    assert response.status_code == 401
+    assert response.json() == {
+        "detail": "Incorrect email or password.",
+    }
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_login_endpoint_rejects_unknown_email(
+    api_client: TestClient,
+) -> None:
+    response = api_client.post(
+        "/api/v1/auth/login",
+        data={
+            "username": "unknown.login@example.com",
+            "password": "some-secure-password",
+        },
+    )
+
+    assert response.status_code == 401
+    assert response.json() == {
+        "detail": "Incorrect email or password.",
+    }
+    assert response.headers["www-authenticate"] == "Bearer"
