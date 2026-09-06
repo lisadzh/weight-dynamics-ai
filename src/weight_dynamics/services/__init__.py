@@ -3,6 +3,13 @@ from weight_dynamics.services.auth import (
     EmailAlreadyRegisteredError,
     InvalidCredentialsError,
 )
+from weight_dynamics.services.daily_health_record import (
+    DailyHealthRecordAlreadyExistsError,
+    DailyHealthRecordNotFoundError,
+    DailyHealthRecordObservationRequiredError,
+    DailyHealthRecordService,
+    InvalidDailyHealthRecordDateRangeError,
+)
 from weight_dynamics.services.weight_measurement import (
     InvalidMeasurementDateRangeError,
     WeightMeasurementAlreadyExistsError,
@@ -12,8 +19,13 @@ from weight_dynamics.services.weight_measurement import (
 
 __all__ = [
     "AuthService",
+    "DailyHealthRecordAlreadyExistsError",
+    "DailyHealthRecordNotFoundError",
+    "DailyHealthRecordObservationRequiredError",
+    "DailyHealthRecordService",
     "EmailAlreadyRegisteredError",
     "InvalidCredentialsError",
+    "InvalidDailyHealthRecordDateRangeError",
     "InvalidMeasurementDateRangeError",
     "WeightMeasurementAlreadyExistsError",
     "WeightMeasurementNotFoundError",
