@@ -1,4 +1,5 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import AwareDatetime
@@ -11,10 +12,12 @@ from weight_dynamics.schemas import (
     WeightMeasurementCreate,
     WeightMeasurementListResponse,
     WeightMeasurementResponse,
+    WeightMeasurementUpdate,
 )
 from weight_dynamics.services import (
     InvalidMeasurementDateRangeError,
     WeightMeasurementAlreadyExistsError,
+    WeightMeasurementNotFoundError,
     WeightMeasurementService,
 )
 
@@ -143,3 +146,106 @@ def get_latest_weight_measurement(
         )
 
     return WeightMeasurementResponse.model_validate(measurement)
+
+
+@router.get(
+    "/{measurement_id}",
+    response_model=WeightMeasurementResponse,
+    status_code=status.HTTP_200_OK,
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "description": "The weight measurement was not found.",
+        },
+    },
+    summary="Get a weight measurement",
+)
+def get_weight_measurement(
+    measurement_id: UUID,
+    current_user: CurrentUser,
+    session: DatabaseSession,
+) -> WeightMeasurementResponse:
+    """Return one measurement belonging to the current user."""
+
+    try:
+        measurement = WeightMeasurementService(session).get_measurement(
+            current_user.id,
+            measurement_id,
+        )
+    except WeightMeasurementNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Weight measurement not found.",
+        ) from exc
+
+    return WeightMeasurementResponse.model_validate(measurement)
+
+
+@router.patch(
+    "/{measurement_id}",
+    response_model=WeightMeasurementResponse,
+    status_code=status.HTTP_200_OK,
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "description": "The weight measurement was not found.",
+        },
+        status.HTTP_409_CONFLICT: {
+            "description": ("The user already has a measurement at the new time."),
+        },
+    },
+    summary="Update a weight measurement",
+)
+def update_weight_measurement(
+    measurement_id: UUID,
+    request: WeightMeasurementUpdate,
+    current_user: CurrentUser,
+    session: DatabaseSession,
+) -> WeightMeasurementResponse:
+    """Partially update a measurement belonging to the current user."""
+
+    try:
+        measurement = WeightMeasurementService(session).update(
+            current_user.id,
+            measurement_id,
+            request,
+        )
+    except WeightMeasurementNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Weight measurement not found.",
+        ) from exc
+    except WeightMeasurementAlreadyExistsError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A weight measurement already exists at this time.",
+        ) from exc
+
+    return WeightMeasurementResponse.model_validate(measurement)
+
+
+@router.delete(
+    "/{measurement_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "description": "The weight measurement was not found.",
+        },
+    },
+    summary="Delete a weight measurement",
+)
+def delete_weight_measurement(
+    measurement_id: UUID,
+    current_user: CurrentUser,
+    session: DatabaseSession,
+) -> None:
+    """Delete a measurement belonging to the current user."""
+
+    try:
+        WeightMeasurementService(session).delete(
+            current_user.id,
+            measurement_id,
+        )
+    except WeightMeasurementNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Weight measurement not found.",
+        ) from exc
