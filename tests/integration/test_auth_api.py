@@ -1,48 +1,14 @@
-from collections.abc import Generator
 from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from weight_dynamics.api.main import app
 from weight_dynamics.core.security import decode_access_token, verify_password
-from weight_dynamics.db.models import User
-from weight_dynamics.db.session import get_db_session
 from weight_dynamics.repositories import UserRepository
 
 pytestmark = pytest.mark.integration
-
-
-@pytest.fixture
-def api_client(
-    integration_engine: Engine,
-) -> Generator[TestClient, None, None]:
-    """Provide an API client connected only to the test database."""
-
-    def clear_users() -> None:
-        with integration_engine.begin() as connection:
-            connection.execute(delete(User))
-
-    def override_db_session() -> Generator[Session, None, None]:
-        with Session(
-            bind=integration_engine,
-            autoflush=False,
-            expire_on_commit=False,
-        ) as session:
-            yield session
-
-    clear_users()
-    app.dependency_overrides[get_db_session] = override_db_session
-
-    try:
-        with TestClient(app) as client:
-            yield client
-    finally:
-        app.dependency_overrides.pop(get_db_session, None)
-        clear_users()
 
 
 def test_register_endpoint_creates_user(

@@ -6,11 +6,15 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, text
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, delete, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
+from weight_dynamics.api.main import app
 from weight_dynamics.core.config import get_settings
+from weight_dynamics.db.models import User
+from weight_dynamics.db.session import get_db_session
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -98,3 +102,32 @@ def db_session(integration_engine: Engine) -> Generator[Session, None, None]:
             transaction.rollback()
 
         connection.close()
+
+
+@pytest.fixture
+def api_client(
+    integration_engine: Engine,
+) -> Generator[TestClient, None, None]:
+    """Provide an API client connected only to the test database."""
+
+    def clear_users() -> None:
+        with integration_engine.begin() as connection:
+            connection.execute(delete(User))
+
+    def override_db_session() -> Generator[Session, None, None]:
+        with Session(
+            bind=integration_engine,
+            autoflush=False,
+            expire_on_commit=False,
+        ) as session:
+            yield session
+
+    clear_users()
+    app.dependency_overrides[get_db_session] = override_db_session
+
+    try:
+        with TestClient(app) as client:
+            yield client
+    finally:
+        app.dependency_overrides.pop(get_db_session, None)
+        clear_users()
