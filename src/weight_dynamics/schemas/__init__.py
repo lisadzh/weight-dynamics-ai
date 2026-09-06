@@ -5,6 +5,12 @@ from weight_dynamics.schemas.user import (
     UserRegisterRequest,
     UserResponse,
 )
+from weight_dynamics.schemas.weight_measurement import (
+    WeightMeasurementCreate,
+    WeightMeasurementListResponse,
+    WeightMeasurementResponse,
+    WeightMeasurementUpdate,
+)
 
 __all__ = [
     "TokenResponse",
@@ -12,4 +18,8 @@ __all__ = [
     "UserProfileResponse",
     "UserRegisterRequest",
     "UserResponse",
+    "WeightMeasurementCreate",
+    "WeightMeasurementListResponse",
+    "WeightMeasurementResponse",
+    "WeightMeasurementUpdate",
 ]
