@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 from weight_dynamics.api.routers import (
     auth_router,
+    daily_health_records_router,
     users_router,
     weight_measurements_router,
 )
@@ -43,7 +44,14 @@ app = FastAPI(
         },
         {
             "name": "Weight Measurements",
-            "description": ("Authenticated body-weight history operations."),
+            "description": "Authenticated body-weight history operations.",
+        },
+        {
+            "name": "Daily Health Records",
+            "description": (
+                "Authenticated nutrition, activity, sleep, hydration, "
+                "and stress history operations."
+            ),
         },
         {
             "name": "System",
@@ -64,6 +72,11 @@ app.include_router(
 
 app.include_router(
     weight_measurements_router,
+    prefix=settings.api_v1_prefix,
+)
+
+app.include_router(
+    daily_health_records_router,
     prefix=settings.api_v1_prefix,
 )
 
