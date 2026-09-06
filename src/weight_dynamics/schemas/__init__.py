@@ -1,4 +1,10 @@
 from weight_dynamics.schemas.auth import TokenResponse
+from weight_dynamics.schemas.daily_health_record import (
+    DailyHealthRecordCreate,
+    DailyHealthRecordListResponse,
+    DailyHealthRecordResponse,
+    DailyHealthRecordUpdate,
+)
 from weight_dynamics.schemas.user import (
     UserProfileCreate,
     UserProfileResponse,
@@ -13,6 +19,10 @@ from weight_dynamics.schemas.weight_measurement import (
 )
 
 __all__ = [
+    "DailyHealthRecordCreate",
+    "DailyHealthRecordListResponse",
+    "DailyHealthRecordResponse",
+    "DailyHealthRecordUpdate",
     "TokenResponse",
     "UserProfileCreate",
     "UserProfileResponse",
