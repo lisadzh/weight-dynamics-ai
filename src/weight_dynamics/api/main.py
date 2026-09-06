@@ -3,7 +3,11 @@ from typing import Literal
 from fastapi import FastAPI
 from pydantic import BaseModel
 
-from weight_dynamics.api.routers import auth_router, users_router
+from weight_dynamics.api.routers import (
+    auth_router,
+    users_router,
+    weight_measurements_router,
+)
 from weight_dynamics.core.config import get_settings
 
 
@@ -38,6 +42,10 @@ app = FastAPI(
             "description": "Authenticated user account and profile operations.",
         },
         {
+            "name": "Weight Measurements",
+            "description": ("Authenticated body-weight history operations."),
+        },
+        {
             "name": "System",
             "description": "Service availability and technical status.",
         },
@@ -51,6 +59,11 @@ app.include_router(
 
 app.include_router(
     users_router,
+    prefix=settings.api_v1_prefix,
+)
+
+app.include_router(
+    weight_measurements_router,
     prefix=settings.api_v1_prefix,
 )
 

@@ -1,0 +1,145 @@
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query, status
+from pydantic import AwareDatetime
+
+from weight_dynamics.api.dependencies import (
+    CurrentUser,
+    DatabaseSession,
+)
+from weight_dynamics.schemas import (
+    WeightMeasurementCreate,
+    WeightMeasurementListResponse,
+    WeightMeasurementResponse,
+)
+from weight_dynamics.services import (
+    InvalidMeasurementDateRangeError,
+    WeightMeasurementAlreadyExistsError,
+    WeightMeasurementService,
+)
+
+router = APIRouter(
+    prefix="/weight-measurements",
+    tags=["Weight Measurements"],
+)
+
+
+@router.post(
+    "",
+    response_model=WeightMeasurementResponse,
+    status_code=status.HTTP_201_CREATED,
+    responses={
+        status.HTTP_409_CONFLICT: {
+            "description": ("The user already has a measurement at this time."),
+        },
+    },
+    summary="Create a weight measurement",
+)
+def create_weight_measurement(
+    request: WeightMeasurementCreate,
+    current_user: CurrentUser,
+    session: DatabaseSession,
+) -> WeightMeasurementResponse:
+    """Create a manually entered measurement for the current user."""
+
+    try:
+        measurement = WeightMeasurementService(session).create(
+            current_user.id,
+            request,
+        )
+    except WeightMeasurementAlreadyExistsError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=("A weight measurement already exists at this time."),
+        ) from exc
+
+    return WeightMeasurementResponse.model_validate(measurement)
+
+
+@router.get(
+    "",
+    response_model=WeightMeasurementListResponse,
+    status_code=status.HTTP_200_OK,
+    responses={
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {
+            "description": "The measurement date range is invalid.",
+        },
+    },
+    summary="List weight measurements",
+)
+def list_weight_measurements(
+    current_user: CurrentUser,
+    session: DatabaseSession,
+    measured_from: Annotated[
+        AwareDatetime | None,
+        Query(
+            description=("Inclusive lower boundary with a timezone."),
+        ),
+    ] = None,
+    measured_to: Annotated[
+        AwareDatetime | None,
+        Query(
+            description=("Inclusive upper boundary with a timezone."),
+        ),
+    ] = None,
+    limit: Annotated[
+        int,
+        Query(ge=1, le=500),
+    ] = 100,
+    offset: Annotated[
+        int,
+        Query(ge=0),
+    ] = 0,
+) -> WeightMeasurementListResponse:
+    """Return a filtered page of the current user's history."""
+
+    try:
+        measurements, total = WeightMeasurementService(session).list_measurements(
+            current_user.id,
+            measured_from=measured_from,
+            measured_to=measured_to,
+            limit=limit,
+            offset=offset,
+        )
+    except InvalidMeasurementDateRangeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=("measured_from must not be after measured_to."),
+        ) from exc
+
+    return WeightMeasurementListResponse(
+        items=measurements,
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.get(
+    "/latest",
+    response_model=WeightMeasurementResponse,
+    status_code=status.HTTP_200_OK,
+    responses={
+        status.HTTP_404_NOT_FOUND: {
+            "description": "The user has no weight measurements.",
+        },
+    },
+    summary="Get the latest weight measurement",
+)
+def get_latest_weight_measurement(
+    current_user: CurrentUser,
+    session: DatabaseSession,
+) -> WeightMeasurementResponse:
+    """Return the current user's most recent measurement."""
+
+    measurement = WeightMeasurementService(session).get_latest(
+        current_user.id,
+    )
+
+    if measurement is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No weight measurements found.",
+        )
+
+    return WeightMeasurementResponse.model_validate(measurement)
