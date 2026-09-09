@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
 from pydantic import AwareDatetime
 
 from weight_dynamics.api.dependencies import (
@@ -10,15 +10,22 @@ from weight_dynamics.api.dependencies import (
 )
 from weight_dynamics.schemas import (
     WeightMeasurementCreate,
+    WeightMeasurementCsvImportResponse,
     WeightMeasurementListResponse,
     WeightMeasurementResponse,
     WeightMeasurementUpdate,
 )
 from weight_dynamics.services import (
     InvalidMeasurementDateRangeError,
+    InvalidWeightMeasurementCsvError,
     WeightMeasurementAlreadyExistsError,
+    WeightMeasurementCsvImportService,
+    WeightMeasurementCsvTooLargeError,
     WeightMeasurementNotFoundError,
     WeightMeasurementService,
+)
+from weight_dynamics.services.weight_measurement_csv import (
+    MAX_CSV_FILE_SIZE_BYTES,
 )
 
 router = APIRouter(
@@ -57,6 +64,67 @@ def create_weight_measurement(
         ) from exc
 
     return WeightMeasurementResponse.model_validate(measurement)
+
+
+@router.post(
+    "/import/csv",
+    response_model=WeightMeasurementCsvImportResponse,
+    status_code=status.HTTP_201_CREATED,
+    responses={
+        status.HTTP_409_CONFLICT: {
+            "description": ("The CSV conflicts with an existing or repeated timestamp."),
+        },
+        status.HTTP_413_CONTENT_TOO_LARGE: {
+            "description": "The uploaded CSV exceeds the size limit.",
+        },
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {
+            "description": "The uploaded CSV is invalid.",
+        },
+    },
+    summary="Import weight measurements from CSV",
+)
+def import_weight_measurements_csv(
+    current_user: CurrentUser,
+    session: DatabaseSession,
+    file: Annotated[
+        UploadFile,
+        File(
+            description=("UTF-8 CSV containing measured_at, weight_kg, and optional note columns."),
+        ),
+    ],
+) -> WeightMeasurementCsvImportResponse:
+    """Atomically import CSV measurements for the current user."""
+
+    content = file.file.read(
+        MAX_CSV_FILE_SIZE_BYTES + 1,
+    )
+
+    try:
+        imported_count = WeightMeasurementCsvImportService(
+            session,
+        ).import_csv(
+            current_user.id,
+            content,
+        )
+    except WeightMeasurementCsvTooLargeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail=(f"CSV file cannot exceed {MAX_CSV_FILE_SIZE_BYTES} bytes."),
+        ) from exc
+    except InvalidWeightMeasurementCsvError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(exc),
+        ) from exc
+    except WeightMeasurementAlreadyExistsError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=("A weight measurement already exists at this time."),
+        ) from exc
+
+    return WeightMeasurementCsvImportResponse(
+        imported_count=imported_count,
+    )
 
 
 @router.get(
