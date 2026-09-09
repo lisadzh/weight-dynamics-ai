@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime
+from datetime import date
 from decimal import Decimal
 from typing import Literal, Self
 from uuid import UUID
@@ -33,9 +33,9 @@ OBSERVATION_FIELDS = (
 
 
 def validate_record_date(value: date | None) -> date | None:
-    """Reject daily records dated after the current UTC date."""
+    """Reject daily records dated after the current local date."""
 
-    if value is not None and value > datetime.now(UTC).date():
+    if value is not None and value > date.today():
         raise ValueError("Record date cannot be in the future")
 
     return value
