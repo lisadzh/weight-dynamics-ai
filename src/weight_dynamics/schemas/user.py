@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -12,6 +12,7 @@ from pydantic import (
     SecretStr,
     StringConstraints,
     field_validator,
+    model_validator,
 )
 
 DisplayName = Annotated[
@@ -35,6 +36,8 @@ TimezoneName = Annotated[
 
 class UserProfileCreate(BaseModel):
     """Optional profile data accepted during registration."""
+
+    model_config = ConfigDict(extra="forbid")
 
     display_name: DisplayName | None = None
     birth_date: date | None = None
@@ -76,6 +79,17 @@ class UserProfileCreate(BaseModel):
             raise ValueError("Unknown IANA timezone") from exc
 
         return value
+
+
+class UserProfileUpdate(UserProfileCreate):
+    """Fields accepted for a partial personal profile update."""
+
+    @model_validator(mode="after")
+    def validate_has_changes(self) -> Self:
+        if not self.model_fields_set:
+            raise ValueError("At least one profile field must be provided")
+
+        return self
 
 
 class UserRegisterRequest(BaseModel):

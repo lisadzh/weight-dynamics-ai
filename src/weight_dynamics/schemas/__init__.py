@@ -8,6 +8,7 @@ from weight_dynamics.schemas.daily_health_record import (
 from weight_dynamics.schemas.user import (
     UserProfileCreate,
     UserProfileResponse,
+    UserProfileUpdate,
     UserRegisterRequest,
     UserResponse,
 )
@@ -32,4 +33,5 @@ __all__ = [
     "WeightMeasurementListResponse",
     "WeightMeasurementResponse",
     "WeightMeasurementUpdate",
+    "UserProfileUpdate",
 ]
