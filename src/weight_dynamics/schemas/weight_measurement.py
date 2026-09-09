@@ -126,3 +126,11 @@ class WeightMeasurementListResponse(BaseModel):
     total: int = Field(ge=0)
     limit: int = Field(ge=1)
     offset: int = Field(ge=0)
+
+
+class WeightMeasurementCsvImportResponse(BaseModel):
+    """Summary returned after an atomic CSV import."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    imported_count: int = Field(ge=1)
