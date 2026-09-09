@@ -20,6 +20,11 @@ from weight_dynamics.services.weight_measurement import (
     WeightMeasurementNotFoundError,
     WeightMeasurementService,
 )
+from weight_dynamics.services.weight_measurement_csv import (
+    InvalidWeightMeasurementCsvError,
+    WeightMeasurementCsvImportService,
+    WeightMeasurementCsvTooLargeError,
+)
 
 __all__ = [
     "AuthService",
@@ -36,4 +41,7 @@ __all__ = [
     "WeightMeasurementService",
     "UserNotFoundError",
     "UserProfileService",
+    "InvalidWeightMeasurementCsvError",
+    "WeightMeasurementCsvImportService",
+    "WeightMeasurementCsvTooLargeError",
 ]
