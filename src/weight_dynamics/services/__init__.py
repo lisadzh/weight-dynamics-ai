@@ -22,6 +22,8 @@ from weight_dynamics.services.weight_measurement import (
 )
 from weight_dynamics.services.weight_measurement_csv import (
     InvalidWeightMeasurementCsvError,
+    WeightMeasurementCsvExportService,
+    WeightMeasurementCsvExportTooLargeError,
     WeightMeasurementCsvImportService,
     WeightMeasurementCsvTooLargeError,
 )
@@ -44,4 +46,6 @@ __all__ = [
     "InvalidWeightMeasurementCsvError",
     "WeightMeasurementCsvImportService",
     "WeightMeasurementCsvTooLargeError",
+    "WeightMeasurementCsvExportService",
+    "WeightMeasurementCsvExportTooLargeError",
 ]

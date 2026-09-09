@@ -1,5 +1,5 @@
 import csv
-from datetime import datetime
+from datetime import UTC, datetime
 from io import StringIO
 from uuid import UUID
 
@@ -12,6 +12,7 @@ from weight_dynamics.repositories import WeightMeasurementRepository
 from weight_dynamics.schemas import WeightMeasurementCreate
 from weight_dynamics.services.weight_measurement import (
     MEASUREMENT_TIME_UNIQUE_CONSTRAINT,
+    InvalidMeasurementDateRangeError,
     WeightMeasurementAlreadyExistsError,
 )
 
@@ -27,6 +28,15 @@ REQUIRED_CSV_COLUMNS = frozenset(
 ALLOWED_CSV_COLUMNS = REQUIRED_CSV_COLUMNS | {
     "note",
 }
+
+MAX_CSV_EXPORT_ROWS = 10_000
+
+DANGEROUS_SPREADSHEET_PREFIXES = (
+    "=",
+    "+",
+    "-",
+    "@",
+)
 
 
 class InvalidWeightMeasurementCsvError(Exception):
@@ -47,6 +57,10 @@ class InvalidWeightMeasurementCsvError(Exception):
 
 class WeightMeasurementCsvTooLargeError(Exception):
     """Raised when uploaded CSV content exceeds the configured size limit."""
+
+
+class WeightMeasurementCsvExportTooLargeError(Exception):
+    """Raised when an export would contain too many measurements."""
 
 
 class WeightMeasurementCsvImportService:
@@ -224,3 +238,87 @@ class WeightMeasurementCsvImportService:
         )
 
         return constraint_name == MEASUREMENT_TIME_UNIQUE_CONSTRAINT
+
+
+class WeightMeasurementCsvExportService:
+    """Export a user's weight history as spreadsheet-safe CSV."""
+
+    def __init__(
+        self,
+        session: Session,
+        repository: WeightMeasurementRepository | None = None,
+    ) -> None:
+        self._measurements = (
+            repository if repository is not None else WeightMeasurementRepository(session)
+        )
+
+    def export_csv(
+        self,
+        user_id: UUID,
+        *,
+        measured_from: datetime | None = None,
+        measured_to: datetime | None = None,
+    ) -> bytes:
+        """Return filtered measurements as chronological UTF-8 CSV."""
+
+        if measured_from is not None and measured_to is not None and measured_from > measured_to:
+            raise InvalidMeasurementDateRangeError
+
+        total = self._measurements.count_for_user(
+            user_id,
+            measured_from=measured_from,
+            measured_to=measured_to,
+        )
+
+        if total > MAX_CSV_EXPORT_ROWS:
+            raise WeightMeasurementCsvExportTooLargeError
+
+        measurements = self._measurements.list_for_user(
+            user_id,
+            measured_from=measured_from,
+            measured_to=measured_to,
+            limit=MAX_CSV_EXPORT_ROWS,
+        )
+
+        output = StringIO(newline="")
+        writer = csv.writer(
+            output,
+            lineterminator="\n",
+        )
+        writer.writerow(
+            [
+                "measured_at",
+                "weight_kg",
+                "source",
+                "note",
+            ],
+        )
+
+        for measurement in reversed(measurements):
+            measured_at = measurement.measured_at.astimezone(UTC).isoformat().replace("+00:00", "Z")
+            writer.writerow(
+                [
+                    measured_at,
+                    format(measurement.weight_kg, "f"),
+                    measurement.source,
+                    self._sanitize_spreadsheet_cell(
+                        measurement.note,
+                    ),
+                ],
+            )
+
+        return output.getvalue().encode("utf-8-sig")
+
+    @staticmethod
+    def _sanitize_spreadsheet_cell(
+        value: str | None,
+    ) -> str:
+        if value is None:
+            return ""
+
+        if value.lstrip().startswith(
+            DANGEROUS_SPREADSHEET_PREFIXES,
+        ):
+            return f"'{value}"
+
+        return value

@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, File, HTTPException, Query, Response, UploadFile, status
 from pydantic import AwareDatetime
 
 from weight_dynamics.api.dependencies import (
@@ -19,6 +19,8 @@ from weight_dynamics.services import (
     InvalidMeasurementDateRangeError,
     InvalidWeightMeasurementCsvError,
     WeightMeasurementAlreadyExistsError,
+    WeightMeasurementCsvExportService,
+    WeightMeasurementCsvExportTooLargeError,
     WeightMeasurementCsvImportService,
     WeightMeasurementCsvTooLargeError,
     WeightMeasurementNotFoundError,
@@ -214,6 +216,62 @@ def get_latest_weight_measurement(
         )
 
     return WeightMeasurementResponse.model_validate(measurement)
+
+
+@router.get(
+    "/export/csv",
+    response_class=Response,
+    status_code=status.HTTP_200_OK,
+    responses={
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {
+            "description": ("The date range is invalid or the export is too large."),
+        },
+    },
+    summary="Export weight measurements as CSV",
+)
+def export_weight_measurements_csv(
+    current_user: CurrentUser,
+    session: DatabaseSession,
+    measured_from: Annotated[
+        AwareDatetime | None,
+        Query(
+            description="Inclusive lower boundary with a timezone.",
+        ),
+    ] = None,
+    measured_to: Annotated[
+        AwareDatetime | None,
+        Query(
+            description="Inclusive upper boundary with a timezone.",
+        ),
+    ] = None,
+) -> Response:
+    """Export the current user's filtered history as a CSV attachment."""
+
+    try:
+        content = WeightMeasurementCsvExportService(session).export_csv(
+            current_user.id,
+            measured_from=measured_from,
+            measured_to=measured_to,
+        )
+    except InvalidMeasurementDateRangeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="measured_from must not be after measured_to.",
+        ) from exc
+    except WeightMeasurementCsvExportTooLargeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Too many measurements to export. Narrow the date range.",
+        ) from exc
+
+    return Response(
+        content=content,
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": ('attachment; filename="weight-measurements.csv"'),
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @router.get(
