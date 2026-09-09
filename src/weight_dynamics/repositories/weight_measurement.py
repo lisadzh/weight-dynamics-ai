@@ -24,6 +24,17 @@ class WeightMeasurementRepository:
 
         return measurement
 
+    def add_many(
+        self,
+        measurements: list[WeightMeasurement],
+    ) -> list[WeightMeasurement]:
+        """Add multiple measurements using one database flush."""
+
+        self._session.add_all(measurements)
+        self._session.flush()
+
+        return measurements
+
     def get_by_id_for_user(
         self,
         measurement_id: UUID,

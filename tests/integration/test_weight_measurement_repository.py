@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from weight_dynamics.db.models import User, WeightMeasurement
@@ -47,6 +48,18 @@ def add_measurement(
     )
 
     return repository.add(measurement)
+
+
+def add_many(
+    self,
+    measurements: list[WeightMeasurement],
+) -> list[WeightMeasurement]:
+    """Add multiple measurements using one database flush."""
+
+    self._session.add_all(measurements)
+    self._session.flush()
+
+    return measurements
 
 
 def test_get_by_id_is_scoped_to_measurement_owner(
@@ -240,3 +253,77 @@ def test_delete_removes_measurement(
         )
         is None
     )
+
+
+def test_add_many_persists_measurements_as_one_batch(
+    db_session: Session,
+) -> None:
+    """Multiple measurements should be inserted with generated identifiers."""
+
+    user = create_user(
+        db_session,
+        email="measurement.batch@example.com",
+    )
+    repository = WeightMeasurementRepository(db_session)
+    measurements = [
+        WeightMeasurement(
+            user_id=user.id,
+            measured_at=BASE_TIME,
+            weight_kg=Decimal("74.30"),
+            source="csv",
+        ),
+        WeightMeasurement(
+            user_id=user.id,
+            measured_at=BASE_TIME + timedelta(days=1),
+            weight_kg=Decimal("74.00"),
+            source="csv",
+        ),
+    ]
+
+    added_measurements = repository.add_many(measurements)
+    db_session.commit()
+    db_session.expire_all()
+
+    stored_measurements = repository.list_for_user(user.id)
+
+    assert added_measurements is measurements
+    assert all(measurement.id is not None for measurement in measurements)
+    assert [measurement.weight_kg for measurement in stored_measurements] == [
+        Decimal("74.00"),
+        Decimal("74.30"),
+    ]
+    assert all(measurement.source == "csv" for measurement in stored_measurements)
+
+
+def test_add_many_can_be_rolled_back_after_batch_conflict(
+    db_session: Session,
+) -> None:
+    """A timestamp conflict should allow the entire pending batch to roll back."""
+
+    user = create_user(
+        db_session,
+        email="measurement.batch.conflict@example.com",
+    )
+    user_id = user.id
+    repository = WeightMeasurementRepository(db_session)
+    measurements = [
+        WeightMeasurement(
+            user_id=user_id,
+            measured_at=BASE_TIME,
+            weight_kg=Decimal("74.30"),
+            source="csv",
+        ),
+        WeightMeasurement(
+            user_id=user_id,
+            measured_at=BASE_TIME,
+            weight_kg=Decimal("74.00"),
+            source="csv",
+        ),
+    ]
+
+    with pytest.raises(IntegrityError):
+        repository.add_many(measurements)
+
+    db_session.rollback()
+
+    assert repository.count_for_user(user_id) == 0
