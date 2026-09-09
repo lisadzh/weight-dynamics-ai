@@ -10,6 +10,10 @@ from weight_dynamics.services.daily_health_record import (
     DailyHealthRecordService,
     InvalidDailyHealthRecordDateRangeError,
 )
+from weight_dynamics.services.user_profile import (
+    UserNotFoundError,
+    UserProfileService,
+)
 from weight_dynamics.services.weight_measurement import (
     InvalidMeasurementDateRangeError,
     WeightMeasurementAlreadyExistsError,
@@ -30,4 +34,6 @@ __all__ = [
     "WeightMeasurementAlreadyExistsError",
     "WeightMeasurementNotFoundError",
     "WeightMeasurementService",
+    "UserNotFoundError",
+    "UserProfileService",
 ]
