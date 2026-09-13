@@ -15,20 +15,41 @@ def utc_today() -> date:
     return datetime.now(UTC).date()
 
 
+def set_service_time(
+    monkeypatch: pytest.MonkeyPatch,
+    value: datetime,
+) -> None:
+    """Set a deterministic current time for the daily record service."""
+
+    monkeypatch.setattr(
+        "weight_dynamics.services.daily_health_record.utc_now",
+        lambda: value,
+    )
+
+
 def authentication_headers(
     api_client: TestClient,
     email: str,
+    *,
+    timezone_name: str | None = None,
 ) -> dict[str, str]:
     """Register a user and return bearer authentication headers."""
 
     password = "secure-daily-health-password"
 
+    registration_payload: dict[str, object] = {
+        "email": email,
+        "password": password,
+    }
+
+    if timezone_name is not None:
+        registration_payload["profile"] = {
+            "timezone": timezone_name,
+        }
+
     register_response = api_client.post(
         "/api/v1/auth/register",
-        json={
-            "email": email,
-            "password": password,
-        },
+        json=registration_payload,
     )
     assert register_response.status_code == 201
 
@@ -473,3 +494,148 @@ def test_list_endpoint_rejects_reversed_date_range(
     assert response.json() == {
         "detail": "recorded_from must not be after recorded_to.",
     }
+
+
+def test_create_endpoint_uses_profile_timezone(
+    api_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    set_service_time(
+        monkeypatch,
+        datetime(
+            2026,
+            9,
+            10,
+            12,
+            30,
+            tzinfo=UTC,
+        ),
+    )
+    headers = authentication_headers(
+        api_client,
+        "daily-api-timezone-valid@example.com",
+        timezone_name="Pacific/Kiritimati",
+    )
+
+    response = api_client.post(
+        API_PATH,
+        headers=headers,
+        json={
+            "record_date": "2026-09-11",
+            "steps": 5000,
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["record_date"] == "2026-09-11"
+
+
+def test_create_endpoint_rejects_future_date_in_profile_timezone(
+    api_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    set_service_time(
+        monkeypatch,
+        datetime(
+            2026,
+            9,
+            10,
+            12,
+            30,
+            tzinfo=UTC,
+        ),
+    )
+    headers = authentication_headers(
+        api_client,
+        "daily-api-timezone-future@example.com",
+        timezone_name="America/Los_Angeles",
+    )
+
+    response = api_client.post(
+        API_PATH,
+        headers=headers,
+        json={
+            "record_date": "2026-09-11",
+            "steps": 5000,
+        },
+    )
+
+    assert response.status_code == 422
+    assert response.json() == {
+        "detail": ("Record date cannot be in the future for the user's timezone."),
+    }
+
+
+def test_update_endpoint_rejects_future_date_in_profile_timezone(
+    api_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    set_service_time(
+        monkeypatch,
+        datetime(
+            2026,
+            9,
+            10,
+            12,
+            30,
+            tzinfo=UTC,
+        ),
+    )
+    headers = authentication_headers(
+        api_client,
+        "daily-api-update-timezone@example.com",
+        timezone_name="America/Los_Angeles",
+    )
+    record = create_record(
+        api_client,
+        headers,
+        date(2026, 9, 10),
+    )
+
+    response = api_client.patch(
+        f"{API_PATH}/{record['id']}",
+        headers=headers,
+        json={
+            "record_date": "2026-09-11",
+        },
+    )
+
+    assert response.status_code == 422
+
+    stored_response = api_client.get(
+        f"{API_PATH}/{record['id']}",
+        headers=headers,
+    )
+    assert stored_response.status_code == 200
+    assert stored_response.json()["record_date"] == "2026-09-10"
+
+
+def test_update_endpoint_rejects_null_record_date(
+    api_client: TestClient,
+) -> None:
+    headers = authentication_headers(
+        api_client,
+        "daily-api-null-date@example.com",
+    )
+    record = create_record(
+        api_client,
+        headers,
+        utc_today(),
+    )
+
+    response = api_client.patch(
+        f"{API_PATH}/{record['id']}",
+        headers=headers,
+        json={
+            "record_date": None,
+        },
+    )
+
+    assert response.status_code == 422
+
+    stored_response = api_client.get(
+        f"{API_PATH}/{record['id']}",
+        headers=headers,
+    )
+    assert stored_response.status_code == 200
+    assert stored_response.json()["record_date"] == record["record_date"]

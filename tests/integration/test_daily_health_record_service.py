@@ -11,6 +11,7 @@ from weight_dynamics.schemas import (
 )
 from weight_dynamics.services import (
     DailyHealthRecordAlreadyExistsError,
+    DailyHealthRecordDateInFutureError,
     DailyHealthRecordNotFoundError,
     DailyHealthRecordObservationRequiredError,
     DailyHealthRecordService,
@@ -107,6 +108,66 @@ def test_create_translates_duplicate_date_conflict(
 
     repository = DailyHealthRecordRepository(db_session)
     assert repository.count_for_user(user.id) == 1
+
+
+def test_create_accepts_today_in_user_timezone(
+    db_session: Session,
+) -> None:
+    user = create_user(
+        db_session,
+        "daily-service-timezone-valid@example.com",
+    )
+    fixed_now = datetime(
+        2026,
+        9,
+        10,
+        12,
+        30,
+        tzinfo=UTC,
+    )
+    service = DailyHealthRecordService(
+        db_session,
+        clock=lambda: fixed_now,
+    )
+
+    record = service.create(
+        user.id,
+        make_request(date(2026, 9, 11)),
+        timezone_name="Pacific/Kiritimati",
+    )
+
+    assert record.record_date == date(2026, 9, 11)
+
+
+def test_create_rejects_future_date_in_user_timezone(
+    db_session: Session,
+) -> None:
+    user = create_user(
+        db_session,
+        "daily-service-timezone-future@example.com",
+    )
+    fixed_now = datetime(
+        2026,
+        9,
+        10,
+        12,
+        30,
+        tzinfo=UTC,
+    )
+    service = DailyHealthRecordService(
+        db_session,
+        clock=lambda: fixed_now,
+    )
+
+    with pytest.raises(DailyHealthRecordDateInFutureError):
+        service.create(
+            user.id,
+            make_request(date(2026, 9, 11)),
+            timezone_name="America/Los_Angeles",
+        )
+
+    repository = DailyHealthRecordRepository(db_session)
+    assert repository.count_for_user(user.id) == 0
 
 
 def test_get_record_enforces_user_ownership(
@@ -278,6 +339,46 @@ def test_update_translates_duplicate_date_conflict(
 
     restored = service.get_record(user.id, record.id)
     assert restored.record_date == original_date
+
+
+def test_update_rejects_future_date_in_user_timezone(
+    db_session: Session,
+) -> None:
+    user = create_user(
+        db_session,
+        "daily-service-update-future@example.com",
+    )
+    fixed_now = datetime(
+        2026,
+        9,
+        10,
+        12,
+        30,
+        tzinfo=UTC,
+    )
+    service = DailyHealthRecordService(
+        db_session,
+        clock=lambda: fixed_now,
+    )
+
+    record = service.create(
+        user.id,
+        make_request(date(2026, 9, 10)),
+        timezone_name="America/Los_Angeles",
+    )
+
+    with pytest.raises(DailyHealthRecordDateInFutureError):
+        service.update(
+            user.id,
+            record.id,
+            DailyHealthRecordUpdate(
+                record_date=date(2026, 9, 11),
+            ),
+            timezone_name="America/Los_Angeles",
+        )
+
+    stored = service.get_record(user.id, record.id)
+    assert stored.record_date == date(2026, 9, 10)
 
 
 def test_update_rejects_removing_last_observation(

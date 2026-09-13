@@ -61,12 +61,15 @@ def test_create_requires_at_least_one_observation(
         )
 
 
-def test_create_rejects_future_record_date() -> None:
-    with pytest.raises(ValidationError):
-        DailyHealthRecordCreate(
-            record_date=date.today() + timedelta(days=1),
-            steps=1000,
-        )
+def test_create_defers_future_date_validation_to_service() -> None:
+    future_date = date.today() + timedelta(days=1)
+
+    request = DailyHealthRecordCreate(
+        record_date=future_date,
+        steps=1000,
+    )
+
+    assert request.record_date == future_date
 
 
 @pytest.mark.parametrize(
@@ -156,10 +159,20 @@ def test_update_rejects_empty_request() -> None:
         DailyHealthRecordUpdate()
 
 
-def test_update_rejects_future_record_date() -> None:
+def test_update_defers_future_date_validation_to_service() -> None:
+    future_date = date.today() + timedelta(days=1)
+
+    request = DailyHealthRecordUpdate(
+        record_date=future_date,
+    )
+
+    assert request.record_date == future_date
+
+
+def test_update_rejects_null_record_date() -> None:
     with pytest.raises(ValidationError):
         DailyHealthRecordUpdate(
-            record_date=date.today() + timedelta(days=1),
+            record_date=None,
         )
 
 

@@ -32,15 +32,6 @@ OBSERVATION_FIELDS = (
 )
 
 
-def validate_record_date(value: date | None) -> date | None:
-    """Reject daily records dated after the current local date."""
-
-    if value is not None and value > date.today():
-        raise ValueError("Record date cannot be in the future")
-
-    return value
-
-
 class DailyHealthRecordFields(BaseModel):
     """Editable health observations shared by create and update schemas."""
 
@@ -115,13 +106,6 @@ class DailyHealthRecordCreate(DailyHealthRecordFields):
 
     record_date: date
 
-    @field_validator("record_date")
-    @classmethod
-    def validate_date(cls, value: date) -> date:
-        validated = validate_record_date(value)
-        assert validated is not None
-        return validated
-
     @model_validator(mode="after")
     def validate_has_observation(self) -> Self:
         if not self.has_observation():
@@ -137,8 +121,14 @@ class DailyHealthRecordUpdate(DailyHealthRecordFields):
 
     @field_validator("record_date")
     @classmethod
-    def validate_date(cls, value: date | None) -> date | None:
-        return validate_record_date(value)
+    def reject_null_record_date(
+        cls,
+        value: date | None,
+    ) -> date:
+        if value is None:
+            raise ValueError("Record date cannot be null")
+
+        return value
 
     @model_validator(mode="after")
     def validate_has_changes(self) -> Self:

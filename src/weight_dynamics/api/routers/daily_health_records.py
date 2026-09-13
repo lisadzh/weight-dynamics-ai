@@ -8,6 +8,7 @@ from weight_dynamics.api.dependencies import (
     CurrentUser,
     DatabaseSession,
 )
+from weight_dynamics.db.models import User
 from weight_dynamics.schemas import (
     DailyHealthRecordCreate,
     DailyHealthRecordListResponse,
@@ -16,6 +17,7 @@ from weight_dynamics.schemas import (
 )
 from weight_dynamics.services import (
     DailyHealthRecordAlreadyExistsError,
+    DailyHealthRecordDateInFutureError,
     DailyHealthRecordNotFoundError,
     DailyHealthRecordObservationRequiredError,
     DailyHealthRecordService,
@@ -26,6 +28,15 @@ router = APIRouter(
     prefix="/daily-health-records",
     tags=["Daily Health Records"],
 )
+
+
+def _timezone_name_for_user(user: User) -> str:
+    """Return the profile timezone or UTC when no profile exists."""
+
+    if user.profile is None:
+        return "UTC"
+
+    return user.profile.timezone
 
 
 @router.post(
@@ -50,7 +61,13 @@ def create_daily_health_record(
         record = DailyHealthRecordService(session).create(
             current_user.id,
             request,
+            timezone_name=_timezone_name_for_user(current_user),
         )
+    except DailyHealthRecordDateInFutureError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=("Record date cannot be in the future for the user's timezone."),
+        ) from exc
     except DailyHealthRecordAlreadyExistsError as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -211,7 +228,13 @@ def update_daily_health_record(
             current_user.id,
             record_id,
             request,
+            timezone_name=_timezone_name_for_user(current_user),
         )
+    except DailyHealthRecordDateInFutureError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=("Record date cannot be in the future for the user's timezone."),
+        ) from exc
     except DailyHealthRecordNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

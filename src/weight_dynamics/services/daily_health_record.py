@@ -1,5 +1,7 @@
-from datetime import date
+from collections.abc import Callable
+from datetime import UTC, date, datetime
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -13,6 +15,16 @@ from weight_dynamics.schemas import (
 from weight_dynamics.schemas.daily_health_record import OBSERVATION_FIELDS
 
 DAILY_RECORD_DATE_UNIQUE_CONSTRAINT = "uq_daily_health_records_user_record_date"
+
+
+def utc_now() -> datetime:
+    """Return the current timezone-aware UTC datetime."""
+
+    return datetime.now(UTC)
+
+
+class DailyHealthRecordDateInFutureError(Exception):
+    """Raised when a record date is in the user's future."""
 
 
 class DailyHealthRecordAlreadyExistsError(Exception):
@@ -38,18 +50,27 @@ class DailyHealthRecordService:
         self,
         session: Session,
         repository: DailyHealthRecordRepository | None = None,
+        clock: Callable[[], datetime] | None = None,
     ) -> None:
         self._session = session
         self._records = (
             repository if repository is not None else DailyHealthRecordRepository(session)
         )
+        self._clock = clock if clock is not None else utc_now
 
     def create(
         self,
         user_id: UUID,
         request: DailyHealthRecordCreate,
+        *,
+        timezone_name: str = "UTC",
     ) -> DailyHealthRecord:
         """Create and commit a manually entered daily health record."""
+
+        self._validate_record_date(
+            request.record_date,
+            timezone_name,
+        )
 
         record = DailyHealthRecord(
             user_id=user_id,
@@ -134,6 +155,8 @@ class DailyHealthRecordService:
         user_id: UUID,
         record_id: UUID,
         request: DailyHealthRecordUpdate,
+        *,
+        timezone_name: str = "UTC",
     ) -> DailyHealthRecord:
         """Update and commit fields of a user's daily health record."""
 
@@ -142,8 +165,18 @@ class DailyHealthRecordService:
             record_id,
         )
         changes = request.model_dump(exclude_unset=True)
+        updated_record_date = changes.get("record_date")
 
-        if not self._has_observation_after_update(record, changes):
+        if updated_record_date is not None:
+            self._validate_record_date(
+                updated_record_date,
+                timezone_name,
+            )
+
+        if not self._has_observation_after_update(
+            record,
+            changes,
+        ):
             raise DailyHealthRecordObservationRequiredError
 
         for field_name, value in changes.items():
@@ -184,6 +217,18 @@ class DailyHealthRecordService:
         except SQLAlchemyError:
             self._session.rollback()
             raise
+
+    def _validate_record_date(
+        self,
+        record_date: date,
+        timezone_name: str,
+    ) -> None:
+        """Reject dates after today in the user's timezone."""
+
+        current_date = self._clock().astimezone(ZoneInfo(timezone_name)).date()
+
+        if record_date > current_date:
+            raise DailyHealthRecordDateInFutureError
 
     @staticmethod
     def _has_observation_after_update(

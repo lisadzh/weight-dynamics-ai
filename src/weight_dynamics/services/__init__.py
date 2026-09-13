@@ -5,6 +5,7 @@ from weight_dynamics.services.auth import (
 )
 from weight_dynamics.services.daily_health_record import (
     DailyHealthRecordAlreadyExistsError,
+    DailyHealthRecordDateInFutureError,
     DailyHealthRecordNotFoundError,
     DailyHealthRecordObservationRequiredError,
     DailyHealthRecordService,
@@ -31,6 +32,7 @@ from weight_dynamics.services.weight_measurement_csv import (
 __all__ = [
     "AuthService",
     "DailyHealthRecordAlreadyExistsError",
+    "DailyHealthRecordDateInFutureError",
     "DailyHealthRecordNotFoundError",
     "DailyHealthRecordObservationRequiredError",
     "DailyHealthRecordService",
