@@ -14,14 +14,20 @@ from weight_dynamics.data_preparation.daily_weight import (
     WeightObservation,
     build_daily_weight_series,
 )
+from weight_dynamics.data_preparation.forecast_target import (
+    WeightForecastTargetRow,
+    build_weight_forecast_targets,
+)
 
 __all__ = [
     "DailyDatasetRow",
     "DailyHealthObservation",
     "DailyHealthRow",
     "DailyWeightRow",
+    "WeightForecastTargetRow",
     "WeightObservation",
     "build_daily_dataset",
     "build_daily_health_series",
     "build_daily_weight_series",
+    "build_weight_forecast_targets",
 ]
