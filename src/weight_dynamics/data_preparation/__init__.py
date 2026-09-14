@@ -14,6 +14,10 @@ from weight_dynamics.data_preparation.daily_weight import (
     WeightObservation,
     build_daily_weight_series,
 )
+from weight_dynamics.data_preparation.forecast_dataset import (
+    WeightForecastDatasetRow,
+    build_weight_forecast_dataset,
+)
 from weight_dynamics.data_preparation.forecast_target import (
     WeightForecastTargetRow,
     build_weight_forecast_targets,
@@ -37,6 +41,7 @@ __all__ = [
     "HealthHistoryFeatureRow",
     "HealthMetricSummary",
     "HealthWindowFeatures",
+    "WeightForecastDatasetRow",
     "WeightForecastTargetRow",
     "WeightHistoryFeatureRow",
     "WeightObservation",
@@ -44,6 +49,7 @@ __all__ = [
     "build_daily_health_series",
     "build_daily_weight_series",
     "build_health_history_features",
+    "build_weight_forecast_dataset",
     "build_weight_forecast_targets",
     "build_weight_history_features",
 ]
