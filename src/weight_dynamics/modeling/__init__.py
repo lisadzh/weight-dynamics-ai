@@ -1,5 +1,13 @@
 """Machine-learning preparation, training, evaluation, and explanation."""
 
+from weight_dynamics.modeling.baseline import (
+    DEFAULT_RIDGE_ALPHAS,
+    RidgeAlphaEvaluation,
+    WeightForecastBaselineResult,
+    WeightForecastModelEvaluation,
+    WeightForecastRegressionMetrics,
+    train_weight_forecast_baselines,
+)
 from weight_dynamics.modeling.model_matrix import (
     WEIGHT_FORECAST_FEATURE_NAMES,
     ForecastMatrixSample,
@@ -20,16 +28,22 @@ from weight_dynamics.modeling.temporal_split import (
 )
 
 __all__ = [
+    "DEFAULT_RIDGE_ALPHAS",
     "FittedWeightForecastPreprocessor",
     "ForecastMatrixSample",
     "PREPROCESSED_WEIGHT_FORECAST_FEATURE_NAMES",
     "PreprocessedWeightForecastSplit",
+    "RidgeAlphaEvaluation",
     "WEIGHT_FORECAST_FEATURE_NAMES",
+    "WeightForecastBaselineResult",
+    "WeightForecastModelEvaluation",
     "WeightForecastModelMatrix",
+    "WeightForecastRegressionMetrics",
     "WeightForecastTemporalSplit",
     "build_weight_forecast_model_matrix",
     "fit_weight_forecast_preprocessor",
     "preprocess_weight_forecast_split",
     "split_weight_forecast_matrix",
+    "train_weight_forecast_baselines",
     "transform_weight_forecast_matrix",
 ]
