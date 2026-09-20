@@ -16,6 +16,12 @@ from weight_dynamics.modeling.model_matrix import (
     WeightForecastModelMatrix,
     build_weight_forecast_model_matrix,
 )
+from weight_dynamics.modeling.model_selection import (
+    WeightForecastCandidateComparison,
+    WeightForecastModelKind,
+    WeightForecastModelSelectionResult,
+    select_weight_forecast_model,
+)
 from weight_dynamics.modeling.preprocessing import (
     PREPROCESSED_WEIGHT_FORECAST_FEATURE_NAMES,
     FittedWeightForecastPreprocessor,
@@ -50,14 +56,18 @@ __all__ = [
     "RidgeAlphaEvaluation",
     "WEIGHT_FORECAST_FEATURE_NAMES",
     "WeightForecastBaselineResult",
+    "WeightForecastCandidateComparison",
     "WeightForecastModelEvaluation",
+    "WeightForecastModelKind",
     "WeightForecastModelMatrix",
+    "WeightForecastModelSelectionResult",
     "WeightForecastRandomForestResult",
     "WeightForecastRegressionMetrics",
     "WeightForecastTemporalSplit",
     "build_weight_forecast_model_matrix",
     "fit_weight_forecast_preprocessor",
     "preprocess_weight_forecast_split",
+    "select_weight_forecast_model",
     "split_weight_forecast_matrix",
     "train_weight_forecast_baselines",
     "train_weight_forecast_random_forest",
