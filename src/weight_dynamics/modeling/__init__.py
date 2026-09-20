@@ -4,9 +4,11 @@ from weight_dynamics.modeling.baseline import (
     DEFAULT_RIDGE_ALPHAS,
     RidgeAlphaEvaluation,
     WeightForecastBaselineResult,
+    train_weight_forecast_baselines,
+)
+from weight_dynamics.modeling.evaluation import (
     WeightForecastModelEvaluation,
     WeightForecastRegressionMetrics,
-    train_weight_forecast_baselines,
 )
 from weight_dynamics.modeling.model_matrix import (
     WEIGHT_FORECAST_FEATURE_NAMES,
