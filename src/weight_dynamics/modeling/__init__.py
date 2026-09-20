@@ -24,22 +24,35 @@ from weight_dynamics.modeling.preprocessing import (
     preprocess_weight_forecast_split,
     transform_weight_forecast_matrix,
 )
+from weight_dynamics.modeling.random_forest import (
+    DEFAULT_RANDOM_FOREST_CONFIGURATIONS,
+    RANDOM_FOREST_RANDOM_STATE,
+    RandomForestCandidateEvaluation,
+    RandomForestConfiguration,
+    WeightForecastRandomForestResult,
+    train_weight_forecast_random_forest,
+)
 from weight_dynamics.modeling.temporal_split import (
     WeightForecastTemporalSplit,
     split_weight_forecast_matrix,
 )
 
 __all__ = [
+    "DEFAULT_RANDOM_FOREST_CONFIGURATIONS",
     "DEFAULT_RIDGE_ALPHAS",
     "FittedWeightForecastPreprocessor",
     "ForecastMatrixSample",
     "PREPROCESSED_WEIGHT_FORECAST_FEATURE_NAMES",
+    "RANDOM_FOREST_RANDOM_STATE",
+    "RandomForestCandidateEvaluation",
+    "RandomForestConfiguration",
     "PreprocessedWeightForecastSplit",
     "RidgeAlphaEvaluation",
     "WEIGHT_FORECAST_FEATURE_NAMES",
     "WeightForecastBaselineResult",
     "WeightForecastModelEvaluation",
     "WeightForecastModelMatrix",
+    "WeightForecastRandomForestResult",
     "WeightForecastRegressionMetrics",
     "WeightForecastTemporalSplit",
     "build_weight_forecast_model_matrix",
@@ -47,5 +60,6 @@ __all__ = [
     "preprocess_weight_forecast_split",
     "split_weight_forecast_matrix",
     "train_weight_forecast_baselines",
+    "train_weight_forecast_random_forest",
     "transform_weight_forecast_matrix",
 ]
