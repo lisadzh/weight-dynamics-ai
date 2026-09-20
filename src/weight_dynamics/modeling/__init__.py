@@ -1,5 +1,13 @@
 """Machine-learning preparation, training, evaluation, and explanation."""
 
+from weight_dynamics.modeling.artifact import (
+    WEIGHT_FORECAST_ARTIFACT_FORMAT_VERSION,
+    WeightForecastModelArtifact,
+    build_weight_forecast_model_artifact,
+    load_weight_forecast_model_artifact,
+    save_weight_forecast_model_artifact,
+    validate_weight_forecast_model_artifact,
+)
 from weight_dynamics.modeling.baseline import (
     DEFAULT_RIDGE_ALPHAS,
     RidgeAlphaEvaluation,
@@ -54,9 +62,11 @@ __all__ = [
     "RandomForestConfiguration",
     "PreprocessedWeightForecastSplit",
     "RidgeAlphaEvaluation",
+    "WEIGHT_FORECAST_ARTIFACT_FORMAT_VERSION",
     "WEIGHT_FORECAST_FEATURE_NAMES",
     "WeightForecastBaselineResult",
     "WeightForecastCandidateComparison",
+    "WeightForecastModelArtifact",
     "WeightForecastModelEvaluation",
     "WeightForecastModelKind",
     "WeightForecastModelMatrix",
@@ -64,12 +74,16 @@ __all__ = [
     "WeightForecastRandomForestResult",
     "WeightForecastRegressionMetrics",
     "WeightForecastTemporalSplit",
+    "build_weight_forecast_model_artifact",
     "build_weight_forecast_model_matrix",
     "fit_weight_forecast_preprocessor",
+    "load_weight_forecast_model_artifact",
     "preprocess_weight_forecast_split",
+    "save_weight_forecast_model_artifact",
     "select_weight_forecast_model",
     "split_weight_forecast_matrix",
     "train_weight_forecast_baselines",
     "train_weight_forecast_random_forest",
     "transform_weight_forecast_matrix",
+    "validate_weight_forecast_model_artifact",
 ]

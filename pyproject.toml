@@ -28,6 +28,7 @@ dev = [
     "ruff==0.16.5",
 ]
 ml = [
+    "joblib==1.6.0",
     "numpy==2.4.6",
     "scikit-learn==1.9.1",
 ]
