@@ -18,6 +18,12 @@ from weight_dynamics.modeling.evaluation import (
     WeightForecastModelEvaluation,
     WeightForecastRegressionMetrics,
 )
+from weight_dynamics.modeling.inference import (
+    WeightForecastInferenceResult,
+    WeightForecastPrediction,
+    predict_weight_forecast,
+    validate_weight_forecast_inference_result,
+)
 from weight_dynamics.modeling.model_matrix import (
     WEIGHT_FORECAST_FEATURE_NAMES,
     ForecastMatrixSample,
@@ -74,6 +80,8 @@ __all__ = [
     "WeightForecastRandomForestResult",
     "WeightForecastRegressionMetrics",
     "WeightForecastTemporalSplit",
+    "WeightForecastInferenceResult",
+    "WeightForecastPrediction",
     "build_weight_forecast_model_artifact",
     "build_weight_forecast_model_matrix",
     "fit_weight_forecast_preprocessor",
@@ -86,4 +94,6 @@ __all__ = [
     "train_weight_forecast_random_forest",
     "transform_weight_forecast_matrix",
     "validate_weight_forecast_model_artifact",
+    "predict_weight_forecast",
+    "validate_weight_forecast_inference_result",
 ]
