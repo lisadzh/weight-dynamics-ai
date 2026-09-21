@@ -327,3 +327,52 @@ def test_add_many_can_be_rolled_back_after_batch_conflict(
     db_session.rollback()
 
     assert repository.count_for_user(user_id) == 0
+
+
+def test_list_all_returns_complete_user_history_before_boundary_oldest_first(
+    db_session: Session,
+) -> None:
+    user = create_user(
+        db_session,
+        email="measurement.history@example.com",
+    )
+    other_user = create_user(
+        db_session,
+        email="measurement.history.other@example.com",
+    )
+    repository = WeightMeasurementRepository(db_session)
+    history_size = 101
+    measured_before = BASE_TIME + timedelta(days=history_size)
+
+    for day_offset in reversed(range(history_size)):
+        add_measurement(
+            repository,
+            user=user,
+            measured_at=BASE_TIME + timedelta(days=day_offset),
+            weight_kg="74.00",
+        )
+
+    add_measurement(
+        repository,
+        user=user,
+        measured_at=measured_before,
+        weight_kg="73.00",
+    )
+    add_measurement(
+        repository,
+        user=other_user,
+        measured_at=BASE_TIME + timedelta(days=50),
+        weight_kg="90.00",
+    )
+    db_session.commit()
+
+    measurements = repository.list_all_for_user(
+        user.id,
+        measured_before=measured_before,
+    )
+
+    assert len(measurements) == history_size
+    assert [measurement.measured_at for measurement in measurements] == [
+        BASE_TIME + timedelta(days=day_offset) for day_offset in range(history_size)
+    ]
+    assert all(measurement.user_id == user.id for measurement in measurements)

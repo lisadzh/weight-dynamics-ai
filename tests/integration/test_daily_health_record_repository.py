@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from uuid import UUID
 
 import pytest
@@ -226,3 +226,50 @@ def test_delete_removes_daily_health_record(
     repository.delete(record)
 
     assert repository.get_by_id_for_user(record_id, owner.id) is None
+
+
+def test_list_all_returns_complete_user_history_through_date_oldest_first(
+    db_session: Session,
+) -> None:
+    owner = create_user(
+        db_session,
+        "daily-history-owner@example.com",
+    )
+    other_user = create_user(
+        db_session,
+        "daily-history-other@example.com",
+    )
+    repository = DailyHealthRecordRepository(db_session)
+    first_date = date(2026, 1, 1)
+    history_size = 101
+    recorded_to = first_date + timedelta(days=history_size - 1)
+
+    for day_offset in reversed(range(history_size)):
+        add_record(
+            repository,
+            owner.id,
+            first_date + timedelta(days=day_offset),
+        )
+
+    add_record(
+        repository,
+        owner.id,
+        recorded_to + timedelta(days=1),
+    )
+    add_record(
+        repository,
+        other_user.id,
+        first_date + timedelta(days=50),
+    )
+    db_session.commit()
+
+    records = repository.list_all_for_user(
+        owner.id,
+        recorded_to=recorded_to,
+    )
+
+    assert len(records) == history_size
+    assert [record.record_date for record in records] == [
+        first_date + timedelta(days=day_offset) for day_offset in range(history_size)
+    ]
+    assert all(record.user_id == owner.id for record in records)

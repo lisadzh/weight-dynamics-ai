@@ -87,6 +87,30 @@ class DailyHealthRecordRepository:
 
         return list(self._session.scalars(statement))
 
+    def list_all_for_user(
+        self,
+        user_id: UUID,
+        *,
+        recorded_to: date | None = None,
+    ) -> list[DailyHealthRecord]:
+        """Return a user's complete daily health history oldest first."""
+
+        statement = select(DailyHealthRecord).where(
+            DailyHealthRecord.user_id == user_id,
+        )
+
+        if recorded_to is not None:
+            statement = statement.where(
+                DailyHealthRecord.record_date <= recorded_to,
+            )
+
+        statement = statement.order_by(
+            DailyHealthRecord.record_date.asc(),
+            DailyHealthRecord.id.asc(),
+        )
+
+        return list(self._session.scalars(statement))
+
     def count_for_user(
         self,
         user_id: UUID,

@@ -84,6 +84,30 @@ class WeightMeasurementRepository:
 
         return list(self._session.scalars(statement))
 
+    def list_all_for_user(
+        self,
+        user_id: UUID,
+        *,
+        measured_before: datetime | None = None,
+    ) -> list[WeightMeasurement]:
+        """Return a user's complete measurement history oldest first."""
+
+        statement = select(WeightMeasurement).where(
+            WeightMeasurement.user_id == user_id,
+        )
+
+        if measured_before is not None:
+            statement = statement.where(
+                WeightMeasurement.measured_at < measured_before,
+            )
+
+        statement = statement.order_by(
+            WeightMeasurement.measured_at.asc(),
+            WeightMeasurement.id.asc(),
+        )
+
+        return list(self._session.scalars(statement))
+
     def count_for_user(
         self,
         user_id: UUID,
