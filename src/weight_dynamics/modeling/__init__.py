@@ -18,6 +18,14 @@ from weight_dynamics.modeling.evaluation import (
     WeightForecastModelEvaluation,
     WeightForecastRegressionMetrics,
 )
+from weight_dynamics.modeling.explanation import (
+    DEFAULT_WEIGHT_FORECAST_EXPLANATION_TOP_N,
+    WeightForecastExplanationResult,
+    WeightForecastFeatureImpact,
+    WeightForecastPredictionExplanation,
+    explain_weight_forecast,
+    validate_weight_forecast_explanation_result,
+)
 from weight_dynamics.modeling.inference import (
     WeightForecastInferenceResult,
     WeightForecastPrediction,
@@ -82,6 +90,10 @@ __all__ = [
     "WeightForecastTemporalSplit",
     "WeightForecastInferenceResult",
     "WeightForecastPrediction",
+    "DEFAULT_WEIGHT_FORECAST_EXPLANATION_TOP_N",
+    "WeightForecastExplanationResult",
+    "WeightForecastFeatureImpact",
+    "WeightForecastPredictionExplanation",
     "build_weight_forecast_model_artifact",
     "build_weight_forecast_model_matrix",
     "fit_weight_forecast_preprocessor",
@@ -96,4 +108,6 @@ __all__ = [
     "validate_weight_forecast_model_artifact",
     "predict_weight_forecast",
     "validate_weight_forecast_inference_result",
+    "explain_weight_forecast",
+    "validate_weight_forecast_explanation_result",
 ]
