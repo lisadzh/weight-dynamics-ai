@@ -15,6 +15,11 @@ from weight_dynamics.services.user_profile import (
     UserNotFoundError,
     UserProfileService,
 )
+from weight_dynamics.services.weight_forecast import (
+    WeightForecastHistoryRequiredError,
+    WeightForecastService,
+    WeightForecastUnavailableError,
+)
 from weight_dynamics.services.weight_measurement import (
     InvalidMeasurementDateRangeError,
     WeightMeasurementAlreadyExistsError,
@@ -50,4 +55,7 @@ __all__ = [
     "WeightMeasurementCsvTooLargeError",
     "WeightMeasurementCsvExportService",
     "WeightMeasurementCsvExportTooLargeError",
+    "WeightForecastHistoryRequiredError",
+    "WeightForecastService",
+    "WeightForecastUnavailableError",
 ]
