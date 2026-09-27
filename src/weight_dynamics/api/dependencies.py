@@ -1,3 +1,6 @@
+import logging
+from functools import lru_cache
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
@@ -11,7 +14,13 @@ from weight_dynamics.core.security import (
 )
 from weight_dynamics.db.models import User
 from weight_dynamics.db.session import get_db_session
+from weight_dynamics.modeling import (
+    WeightForecastModelArtifact,
+    load_weight_forecast_model_artifact,
+)
 from weight_dynamics.repositories import UserRepository
+
+logger = logging.getLogger(__name__)
 
 settings = get_settings()
 
@@ -57,6 +66,46 @@ def get_current_user(
         raise credentials_exception()
 
     return user
+
+
+@lru_cache(maxsize=1)
+def _load_configured_weight_forecast_artifact(
+    path: Path,
+) -> WeightForecastModelArtifact:
+    """Load one trusted artifact and reuse it for later requests."""
+
+    return load_weight_forecast_model_artifact(path)
+
+
+def get_weight_forecast_artifact() -> WeightForecastModelArtifact:
+    """Return the configured model or report temporary unavailability."""
+
+    artifact_path = settings.model_artifact_path
+
+    if artifact_path is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Weight forecast model is not configured.",
+        )
+
+    try:
+        return _load_configured_weight_forecast_artifact(
+            artifact_path,
+        )
+    except Exception as exc:
+        logger.exception(
+            "Failed to load the configured weight forecast model artifact.",
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Weight forecast model is unavailable.",
+        ) from exc
+
+
+WeightForecastArtifact = Annotated[
+    WeightForecastModelArtifact,
+    Depends(get_weight_forecast_artifact),
+]
 
 
 CurrentUser = Annotated[
