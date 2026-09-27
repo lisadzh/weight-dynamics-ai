@@ -7,6 +7,7 @@ from weight_dynamics.api.routers import (
     auth_router,
     daily_health_records_router,
     users_router,
+    weight_forecasts_router,
     weight_measurements_router,
 )
 from weight_dynamics.core.config import get_settings
@@ -54,6 +55,10 @@ app = FastAPI(
             ),
         },
         {
+            "name": "Weight Forecasts",
+            "description": ("Authenticated model inference and local explanation operations."),
+        },
+        {
             "name": "System",
             "description": "Service availability and technical status.",
         },
@@ -77,6 +82,11 @@ app.include_router(
 
 app.include_router(
     daily_health_records_router,
+    prefix=settings.api_v1_prefix,
+)
+
+app.include_router(
+    weight_forecasts_router,
     prefix=settings.api_v1_prefix,
 )
 
