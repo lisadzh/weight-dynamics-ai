@@ -12,6 +12,11 @@ from weight_dynamics.schemas.user import (
     UserRegisterRequest,
     UserResponse,
 )
+from weight_dynamics.schemas.weight_forecast import (
+    WeightForecastFeatureImpactResponse,
+    WeightForecastRequest,
+    WeightForecastResponse,
+)
 from weight_dynamics.schemas.weight_measurement import (
     WeightMeasurementCreate,
     WeightMeasurementCsvImportResponse,
@@ -36,4 +41,7 @@ __all__ = [
     "WeightMeasurementUpdate",
     "UserProfileUpdate",
     "WeightMeasurementCsvImportResponse",
+    "WeightForecastFeatureImpactResponse",
+    "WeightForecastRequest",
+    "WeightForecastResponse",
 ]
