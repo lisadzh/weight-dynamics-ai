@@ -1,0 +1,164 @@
+.page {
+  min-height: 100vh;
+  padding: 40px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: #176b52;
+  color: white;
+  border-radius: 12px;
+}
+
+.card {
+  width: 100%;
+  max-width: 480px;
+  padding: 36px;
+  background: white;
+  border: 1px solid #dfe7e2;
+  border-radius: 24px;
+  box-shadow: 0 20px 60px #163c2510;
+}
+
+.eyebrow {
+  margin: 0 0 14px;
+  color: #176b52;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 1.5px;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(25px, 5vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -0.8px;
+}
+
+.intro {
+  margin: 16px 0 28px;
+  color: #5b6b64;
+  line-height: 1.6;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+}
+
+label {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+input {
+  width: 100%;
+  margin-bottom: 20px;
+  padding: 13px 14px;
+  color: #18342a;
+  background: #fbfcfb;
+  border: 1px solid #b8c8be;
+  border-radius: 10px;
+  font: inherit;
+}
+
+button {
+  padding: 14px 18px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: #176b52;
+  color: white;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: #10543f;
+}
+
+button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+input:focus-visible,
+button:focus-visible {
+  outline: 3px solid #72bca3;
+  outline-offset: 3px;
+}
+
+.error {
+  margin: 0 0 18px;
+  padding: 12px;
+  border-radius: 10px;
+  color: #9b2525;
+  background: #fff0ef;
+  line-height: 1.5;
+}
+
+.account {
+  margin: 0 0 28px;
+}
+
+.account div {
+  padding: 14px 0;
+  border-bottom: 1px solid #e6ece8;
+}
+
+.account dt {
+  margin-bottom: 6px;
+  color: #5b6b64;
+  font-size: 13px;
+}
+
+.account dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.secondary {
+  width: 100%;
+  color: #176b52;
+  background: white;
+  border-color: #b8c8be;
+}
+
+.secondary:hover:not(:disabled) {
+  background: #edf5f0;
+}
+
+footer {
+  max-width: 480px;
+  color: #5b6b64;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+@media (max-width: 520px) {
+  .page {
+    padding: 24px 16px;
+  }
+
+  .card {
+    padding: 28px 22px;
+  }
+}
