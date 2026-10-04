@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { FormEvent } from "react";
 import "./App.css";
+import WeightHistory from "./WeightHistory";
 
 type User = {
   id: string;
@@ -105,6 +106,12 @@ export default function App() {
     setError("");
   }
 
+  const handleSessionExpired = useCallback(() => {
+    setSession(null);
+    setPassword("");
+    setError("Сесія завершилася. Увійдіть знову.");
+  }, []);
+
   return (
     <main className="page">
       <header className="brand">
@@ -114,7 +121,10 @@ export default function App() {
         <span>Weight Dynamics AI</span>
       </header>
 
-      <section className="card" aria-labelledby="screen-title">
+      <section
+        className={session ? "card dashboard-card" : "card"}
+        aria-labelledby="screen-title"
+      >
         {session ? (
           <>
             <p className="eyebrow">ОСОБИСТИЙ КАБІНЕТ</p>
@@ -137,6 +147,11 @@ export default function App() {
                 <dd>{session.user.profile?.timezone ?? "Не вказано"}</dd>
               </div>
             </dl>
+
+            <WeightHistory
+              token={session.token}
+              onSessionExpired={handleSessionExpired}
+            />
 
             <button className="secondary" onClick={handleLogout}>
               Вийти

@@ -1,0 +1,328 @@
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+
+type Measurement = {
+  id: string;
+  measured_at: string;
+  weight_kg: string;
+  note: string | null;
+};
+
+type HistoryPage = {
+  items: Measurement[];
+  total: number;
+  limit: number;
+  offset: number;
+};
+
+type Props = {
+  token: string;
+  onSessionExpired: () => void;
+};
+
+const PAGE_SIZE = 10;
+
+function localDateTime() {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 16);
+}
+
+export default function WeightHistory({ token, onSessionExpired }: Props) {
+  const [page, setPage] = useState(0);
+  const [revision, setRevision] = useState(0);
+  const [result, setResult] = useState<{
+    key: string;
+    data: HistoryPage | null;
+    error: string;
+  } | null>(null);
+
+  const [measuredAt, setMeasuredAt] = useState(localDateTime);
+  const [weight, setWeight] = useState("");
+  const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  const key = `${page}:${revision}`;
+  const current = result?.key === key ? result : null;
+  const loading = current === null;
+  const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
+    let active = true;
+
+    async function loadHistory() {
+      try {
+        const response = await fetch(
+          `/api/v1/weight-measurements?limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+            signal: controller.signal,
+          },
+        );
+
+        if (!active) return;
+
+        if (response.status === 401) {
+          onSessionExpired();
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error("Не вдалося завантажити історію.");
+        }
+
+        const data: HistoryPage = await response.json();
+
+        if (active) {
+          setResult({ key, data, error: "" });
+        }
+      } catch {
+        if (active) {
+          setResult({
+            key,
+            data: null,
+            error: "Не вдалося завантажити історію. Спробуйте ще раз.",
+          });
+        }
+      } finally {
+        window.clearTimeout(timeout);
+      }
+    }
+
+    void loadHistory();
+
+    return () => {
+      active = false;
+      controller.abort();
+      window.clearTimeout(timeout);
+    };
+  }, [key, page, token, onSessionExpired]);
+
+  async function handleSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+
+    setFormError("");
+    setSuccess("");
+
+    const normalizedWeight = weight.trim().replace(",", ".");
+    const numericWeight = Number(normalizedWeight);
+    const date = new Date(measuredAt);
+
+    if (
+      !/^\d+(\.\d{1,2})?$/.test(normalizedWeight) ||
+      !Number.isFinite(numericWeight) ||
+      numericWeight < 20 ||
+      numericWeight > 500
+    ) {
+      setFormError("Вкажіть вагу від 20 до 500 кг, до двох знаків після коми.");
+      return;
+    }
+
+    if (
+      !Number.isFinite(date.getTime()) ||
+      date.getTime() > Date.now() + 5 * 60000
+    ) {
+      setFormError("Вкажіть коректний час вимірювання, не в майбутньому.");
+      return;
+    }
+
+    setSaving(true);
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
+
+    try {
+      const response = await fetch("/api/v1/weight-measurements", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          measured_at: date.toISOString(),
+          weight_kg: normalizedWeight,
+          note: note.trim() || null,
+        }),
+        signal: controller.signal,
+      });
+
+      if (response.status === 401) {
+        onSessionExpired();
+        return;
+      }
+
+      if (response.status === 409) {
+        throw new Error("Вимірювання на цей час уже існує. Перевірте історію.");
+      }
+
+      if (response.status === 422) {
+        throw new Error("Перевірте вагу, дату та примітку.");
+      }
+
+      if (!response.ok) {
+        throw new Error("Не вдалося зберегти вимірювання.");
+      }
+
+      setWeight("");
+      setNote("");
+      setMeasuredAt(localDateTime());
+      setSuccess("Вимірювання збережено.");
+      setPage(0);
+      setRevision((value) => value + 1);
+    } catch (caught: unknown) {
+      setFormError(
+        controller.signal.aborted || caught instanceof TypeError
+          ? "Не вдалося отримати підтвердження. Оновіть історію перед повторним збереженням."
+          : caught instanceof Error
+            ? caught.message
+            : "Не вдалося зберегти вимірювання.",
+      );
+    } finally {
+      window.clearTimeout(timeout);
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className="weight-history" aria-labelledby="weight-title">
+      <h2 id="weight-title">Історія ваги</h2>
+
+      <h3>Додати вимірювання</h3>
+      <p className="time-hint">
+        Час введення та історія показані у часовому поясі браузера:{" "}
+        {browserTimezone}.
+      </p>
+
+      <form onSubmit={handleSave} aria-busy={saving}>
+        <label htmlFor="measured-at">Дата й час</label>
+        <input
+          id="measured-at"
+          type="datetime-local"
+          value={measuredAt}
+          onChange={(event) => setMeasuredAt(event.target.value)}
+          disabled={saving}
+          required
+        />
+
+        <label htmlFor="weight">Вага, кг</label>
+        <input
+          id="weight"
+          type="number"
+          inputMode="decimal"
+          min="20"
+          max="500"
+          step="0.01"
+          placeholder="74.00"
+          value={weight}
+          onChange={(event) => setWeight(event.target.value)}
+          disabled={saving}
+          required
+        />
+
+        <label htmlFor="measurement-note">Примітка — необов’язково</label>
+        <input
+          id="measurement-note"
+          type="text"
+          maxLength={500}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          disabled={saving}
+        />
+
+        {formError && (
+          <p className="error" role="alert">
+            {formError}
+          </p>
+        )}
+        {success && (
+          <p className="success" role="status">
+            {success}
+          </p>
+        )}
+
+        <button type="submit" disabled={saving}>
+          {saving ? "Зберігаємо…" : "Зберегти вимірювання"}
+        </button>
+      </form>
+
+      <div className="history-heading">
+        <h3>Ваші вимірювання</h3>
+        <button
+          type="button"
+          className="secondary compact"
+          disabled={loading || saving}
+          onClick={() => setRevision((value) => value + 1)}
+        >
+          Оновити
+        </button>
+      </div>
+
+      {loading && <p role="status">Завантажуємо історію…</p>}
+
+      {current?.error && (
+        <p className="error" role="alert">
+          {current.error}
+        </p>
+      )}
+
+      {current?.data && (
+        <>
+          <p className="time-hint">Усього вимірювань: {current.data.total}</p>
+
+          {current.data.items.length === 0 ? (
+            <p>На цій сторінці немає вимірювань.</p>
+          ) : (
+            <div className="table-scroll">
+              <table>
+                <caption className="visually-hidden">Вимірювання ваги</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Дата й час</th>
+                    <th scope="col">Вага, кг</th>
+                    <th scope="col">Примітка</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {current.data.items.map((item) => (
+                    <tr key={item.id}>
+                      <td>
+                        {new Date(item.measured_at).toLocaleString("uk-UA", {
+                          dateStyle: "short",
+                          timeStyle: "short",
+                        })}
+                      </td>
+                      <td>{Number(item.weight_kg).toFixed(2)}</td>
+                      <td>{item.note ?? "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <div className="pagination">
+            <button
+              className="secondary compact"
+              disabled={page === 0 || saving}
+              onClick={() => setPage((value) => value - 1)}
+            >
+              Назад
+            </button>
+            <span>Сторінка {page + 1}</span>
+            <button
+              className="secondary compact"
+              disabled={(page + 1) * PAGE_SIZE >= current.data.total || saving}
+              onClick={() => setPage((value) => value + 1)}
+            >
+              Далі
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
