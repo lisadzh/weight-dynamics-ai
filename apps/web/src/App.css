@@ -264,3 +264,8 @@ footer {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.restore-retry {
+  width: 100%;
+  margin: 12px 0;
+}

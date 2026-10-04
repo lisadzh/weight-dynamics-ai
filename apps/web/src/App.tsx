@@ -2,26 +2,21 @@ import { useCallback, useState } from "react";
 import type { FormEvent } from "react";
 import "./App.css";
 import WeightHistory from "./WeightHistory";
-
-type User = {
-  id: string;
-  email: string;
-  is_active: boolean;
-  profile: {
-    display_name: string | null;
-    timezone: string;
-  } | null;
-};
-
-type Session = {
-  token: string;
-  user: User;
-};
+import { useSession } from "./useSession";
+import type { User } from "./useSession";
 
 export default function App() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [session, setSession] = useState<Session | null>(null);
+  const {
+    session,
+    restoring,
+    restoreError,
+    sessionNotice,
+    startSession,
+    endSession,
+    retryRestore,
+  } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -80,7 +75,7 @@ export default function App() {
 
       const user: User = await userResponse.json();
 
-      setSession({ token: tokenData.access_token, user });
+      startSession({ token: tokenData.access_token, user });
       setPassword("");
     } catch (caught: unknown) {
       if (controller.signal.aborted) {
@@ -101,16 +96,16 @@ export default function App() {
   }
 
   function handleLogout() {
-    setSession(null);
+    endSession();
     setPassword("");
     setError("");
   }
 
   const handleSessionExpired = useCallback(() => {
-    setSession(null);
+    endSession();
     setPassword("");
     setError("Сесія завершилася. Увійдіть знову.");
-  }, []);
+  }, [endSession]);
 
   return (
     <main className="page">
@@ -125,7 +120,40 @@ export default function App() {
         className={session ? "card dashboard-card" : "card"}
         aria-labelledby="screen-title"
       >
-        {session ? (
+        {restoring || restoreError ? (
+          <>
+            <p className="eyebrow">ОСОБИСТИЙ КАБІНЕТ</p>
+            <h1 id="screen-title">
+              {restoring ? "Відновлюємо вхід" : "Перевіримо з’єднання"}
+            </h1>
+
+            {restoring ? (
+              <p className="intro" role="status">
+                Перевіряємо вашу сесію…
+              </p>
+            ) : (
+              <>
+                <p className="error" role="alert">
+                  {restoreError}
+                </p>
+                <button
+                  className="restore-retry"
+                  type="button"
+                  onClick={retryRestore}
+                >
+                  Спробувати ще раз
+                </button>
+                <button
+                  className="secondary"
+                  type="button"
+                  onClick={handleLogout}
+                >
+                  Повернутися до входу
+                </button>
+              </>
+            )}
+          </>
+        ) : session ? (
           <>
             <p className="eyebrow">ОСОБИСТИЙ КАБІНЕТ</p>
             <h1 id="screen-title">
@@ -191,9 +219,9 @@ export default function App() {
                 required
               />
 
-              {error && (
+              {(error || sessionNotice) && (
                 <p className="error" role="alert">
-                  {error}
+                  {error || sessionNotice}
                 </p>
               )}
 
