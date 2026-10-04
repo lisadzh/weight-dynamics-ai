@@ -4,6 +4,7 @@ import "./App.css";
 import WeightHistory from "./WeightHistory";
 import { useSession } from "./useSession";
 import type { User } from "./useSession";
+import WeightForecast from "./WeightForecast";
 
 export default function App() {
   const [email, setEmail] = useState("");
@@ -19,6 +20,7 @@ export default function App() {
   } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [forecastRevision, setForecastRevision] = useState(0);
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -177,6 +179,15 @@ export default function App() {
             </dl>
 
             <WeightHistory
+              token={session.token}
+              onSessionExpired={handleSessionExpired}
+              onMeasurementSaved={() =>
+                setForecastRevision((value) => value + 1)
+              }
+            />
+
+            <WeightForecast
+              key={`${session.user.id}:${forecastRevision}`}
               token={session.token}
               onSessionExpired={handleSessionExpired}
             />

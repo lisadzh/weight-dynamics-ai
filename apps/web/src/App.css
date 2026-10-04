@@ -269,3 +269,147 @@ footer {
   width: 100%;
   margin: 12px 0;
 }
+
+.forecast-section {
+  margin: 32px 0;
+  padding-top: 28px;
+  border-top: 1px solid #dfe7e2;
+}
+
+.forecast-section h2 {
+  margin: 0 0 14px;
+  font-size: 24px;
+}
+
+.forecast-section h3 {
+  margin: 28px 0 12px;
+  font-size: 18px;
+}
+
+.demo-notice {
+  padding: 14px 16px;
+  color: #725018;
+  background: #fff7e8;
+  border: 1px solid #eddcba;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.forecast-action {
+  width: 100%;
+  margin: 6px 0 18px;
+}
+
+.forecast-summary {
+  padding: 24px;
+  background: #edf5f0;
+  border: 1px solid #d4e6da;
+  border-radius: 16px;
+}
+
+.forecast-date {
+  margin: 0;
+  color: #365c49;
+  font-weight: 650;
+}
+
+.forecast-number {
+  margin: 12px 0;
+  color: #10543f;
+  font-size: clamp(36px, 7vw, 52px);
+  font-weight: 750;
+  letter-spacing: -1.5px;
+}
+
+.forecast-number span {
+  font-size: 22px;
+  letter-spacing: 0;
+}
+
+.impact-list {
+  padding: 0;
+  margin: 20px 0;
+  list-style: none;
+}
+
+.impact-item {
+  margin-bottom: 22px;
+}
+
+.impact-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+.impact-heading span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.impact-heading strong {
+  flex-shrink: 0;
+}
+
+.impact-minus {
+  color: #176b52;
+}
+
+.impact-plus {
+  color: #8a4b13;
+}
+
+.impact-track {
+  position: relative;
+  height: 12px;
+  background: #f0f3f1;
+  border-radius: 4px;
+}
+
+.impact-track::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: #8b9e93;
+}
+
+.impact-bar {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: 3px;
+}
+
+.impact-bar.minus {
+  background: #318265;
+}
+
+.impact-bar.plus {
+  background: #b77538;
+}
+
+.forecast-details {
+  margin-top: 24px;
+  padding: 16px;
+  border: 1px solid #dfe7e2;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.forecast-details summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.forecast-details summary:focus-visible {
+  outline: 3px solid #72bca3;
+  outline-offset: 3px;
+}

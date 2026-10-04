@@ -18,6 +18,7 @@ type HistoryPage = {
 type Props = {
   token: string;
   onSessionExpired: () => void;
+  onMeasurementSaved: () => void;
 };
 
 const PAGE_SIZE = 10;
@@ -28,7 +29,11 @@ function localDateTime() {
   return local.toISOString().slice(0, 16);
 }
 
-export default function WeightHistory({ token, onSessionExpired }: Props) {
+export default function WeightHistory({
+  token,
+  onSessionExpired,
+  onMeasurementSaved,
+}: Props) {
   const [page, setPage] = useState(0);
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<{
@@ -173,6 +178,7 @@ export default function WeightHistory({ token, onSessionExpired }: Props) {
       setSuccess("Вимірювання збережено.");
       setPage(0);
       setRevision((value) => value + 1);
+      onMeasurementSaved();
     } catch (caught: unknown) {
       setFormError(
         controller.signal.aborted || caught instanceof TypeError
