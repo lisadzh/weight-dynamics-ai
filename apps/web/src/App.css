@@ -469,3 +469,17 @@ footer {
     padding: 14px;
   }
 }
+
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.editor-actions button {
+  flex: 1 1 180px;
+}
+
+.measurement-actions {
+  white-space: nowrap;
+}

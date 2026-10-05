@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import WeightChart from "./WeightChart";
+import WeightMeasurementEditor from "./WeightMeasurementEditor";
 
 type Measurement = {
   id: string;
@@ -49,6 +50,8 @@ export default function WeightHistory({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [success, setSuccess] = useState("");
+  const [editingMeasurement, setEditingMeasurement] =
+    useState<Measurement | null>(null);
 
   const key = `${page}:${revision}`;
   const current = result?.key === key ? result : null;
@@ -194,74 +197,96 @@ export default function WeightHistory({
     }
   }
 
+  function handleEdited() {
+    setEditingMeasurement(null);
+    setFormError("");
+    setSuccess("Вимірювання оновлено.");
+    setPage(0);
+    setRevision((value) => value + 1);
+    onMeasurementSaved();
+  }
+
   return (
     <section className="weight-history" aria-labelledby="weight-title">
       <h2 id="weight-title">Історія ваги</h2>
 
-      <h3>Додати вимірювання</h3>
+      <h3>
+        {editingMeasurement ? "Редагувати вимірювання" : "Додати вимірювання"}
+      </h3>
       <p className="time-hint">
         Час введення та історія показані у часовому поясі браузера:{" "}
         {browserTimezone}.
       </p>
 
-      <form onSubmit={handleSave} aria-busy={saving}>
-        <label htmlFor="measured-at">Дата й час</label>
-        <input
-          id="measured-at"
-          type="datetime-local"
-          value={measuredAt}
-          onChange={(event) => setMeasuredAt(event.target.value)}
-          disabled={saving}
-          required
+      {editingMeasurement ? (
+        <WeightMeasurementEditor
+          key={editingMeasurement.id}
+          measurement={editingMeasurement}
+          token={token}
+          onSaved={handleEdited}
+          onCancel={() => setEditingMeasurement(null)}
+          onSessionExpired={onSessionExpired}
         />
+      ) : (
+        <form onSubmit={handleSave} aria-busy={saving}>
+          <label htmlFor="measured-at">Дата й час</label>
+          <input
+            id="measured-at"
+            type="datetime-local"
+            value={measuredAt}
+            onChange={(event) => setMeasuredAt(event.target.value)}
+            disabled={saving}
+            required
+          />
 
-        <label htmlFor="weight">Вага, кг</label>
-        <input
-          id="weight"
-          type="number"
-          inputMode="decimal"
-          min="20"
-          max="500"
-          step="0.01"
-          placeholder="74.00"
-          value={weight}
-          onChange={(event) => setWeight(event.target.value)}
-          disabled={saving}
-          required
-        />
+          <label htmlFor="weight">Вага, кг</label>
+          <input
+            id="weight"
+            type="number"
+            inputMode="decimal"
+            min="20"
+            max="500"
+            step="0.01"
+            placeholder="74.00"
+            value={weight}
+            onChange={(event) => setWeight(event.target.value)}
+            disabled={saving}
+            required
+          />
 
-        <label htmlFor="measurement-note">Примітка — необов’язково</label>
-        <input
-          id="measurement-note"
-          type="text"
-          maxLength={500}
-          value={note}
-          onChange={(event) => setNote(event.target.value)}
-          disabled={saving}
-        />
+          <label htmlFor="measurement-note">Примітка — необов’язково</label>
+          <input
+            id="measurement-note"
+            type="text"
+            maxLength={500}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            disabled={saving}
+          />
 
-        {formError && (
-          <p className="error" role="alert">
-            {formError}
-          </p>
-        )}
-        {success && (
-          <p className="success" role="status">
-            {success}
-          </p>
-        )}
+          {formError && (
+            <p className="error" role="alert">
+              {formError}
+            </p>
+          )}
+          {success && (
+            <p className="success" role="status">
+              {success}
+            </p>
+          )}
 
-        <button type="submit" disabled={saving}>
-          {saving ? "Зберігаємо…" : "Зберегти вимірювання"}
-        </button>
-      </form>
+          <button type="submit" disabled={saving}>
+            {saving ? "Зберігаємо…" : "Зберегти вимірювання"}
+          </button>
+        </form>
+      )}
 
       <div className="history-heading">
         <h3>Ваші вимірювання</h3>
         <button
           type="button"
           className="secondary compact"
-          disabled={loading || saving}
+          disabled={loading || saving || editingMeasurement !== null}
           onClick={() => setRevision((value) => value + 1)}
         >
           Оновити
@@ -293,6 +318,7 @@ export default function WeightHistory({
                     <th scope="col">Дата й час</th>
                     <th scope="col">Вага, кг</th>
                     <th scope="col">Примітка</th>
+                    <th scope="col">Дії</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -306,6 +332,25 @@ export default function WeightHistory({
                       </td>
                       <td>{Number(item.weight_kg).toFixed(2)}</td>
                       <td>{item.note ?? "—"}</td>
+                      <td className="measurement-actions">
+                        <button
+                          type="button"
+                          className="secondary compact"
+                          disabled={saving || editingMeasurement !== null}
+                          aria-label={`Редагувати вимірювання ${Number(
+                            item.weight_kg,
+                          ).toFixed(2)} кг від ${new Date(
+                            item.measured_at,
+                          ).toLocaleString("uk-UA")}`}
+                          onClick={() => {
+                            setFormError("");
+                            setSuccess("");
+                            setEditingMeasurement(item);
+                          }}
+                        >
+                          Редагувати
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -316,7 +361,7 @@ export default function WeightHistory({
           <div className="pagination">
             <button
               className="secondary compact"
-              disabled={page === 0 || saving}
+              disabled={page === 0 || saving || editingMeasurement !== null}
               onClick={() => setPage((value) => value - 1)}
             >
               Назад
@@ -324,7 +369,11 @@ export default function WeightHistory({
             <span>Сторінка {page + 1}</span>
             <button
               className="secondary compact"
-              disabled={(page + 1) * PAGE_SIZE >= current.data.total || saving}
+              disabled={
+                (page + 1) * PAGE_SIZE >= current.data.total ||
+                saving ||
+                editingMeasurement !== null
+              }
               onClick={() => setPage((value) => value + 1)}
             >
               Далі
