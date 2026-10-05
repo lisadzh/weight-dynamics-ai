@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import WeightChart from "./WeightChart";
 
 type Measurement = {
   id: string;
@@ -277,6 +278,8 @@ export default function WeightHistory({
 
       {current?.data && (
         <>
+          <WeightChart measurements={current.data.items} />
+
           <p className="time-hint">Усього вимірювань: {current.data.total}</p>
 
           {current.data.items.length === 0 ? (

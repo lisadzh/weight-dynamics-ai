@@ -413,3 +413,59 @@ footer {
   outline: 3px solid #72bca3;
   outline-offset: 3px;
 }
+
+.weight-chart {
+  margin: 24px 0;
+  padding: 20px;
+  background: #f8fbf9;
+  border: 1px solid #dfe7e2;
+  border-radius: 16px;
+}
+
+.chart-scroll {
+  overflow-x: auto;
+}
+
+.weight-chart-svg {
+  display: block;
+  width: 100%;
+  min-width: 560px;
+  height: auto;
+  font-family: inherit;
+}
+
+.chart-grid {
+  stroke: #dfe7e2;
+  stroke-width: 1;
+}
+
+.chart-tick {
+  fill: #5b6b64;
+  font-size: 12px;
+}
+
+.chart-axis-label {
+  fill: #365c49;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.chart-line {
+  fill: none;
+  stroke: #176b52;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart-point {
+  fill: #176b52;
+  stroke: white;
+  stroke-width: 2;
+}
+
+@media (max-width: 520px) {
+  .weight-chart {
+    padding: 14px;
+  }
+}
