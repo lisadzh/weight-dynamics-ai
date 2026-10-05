@@ -1,36 +1,31 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import WeightChart from "./WeightChart";
 import WeightMeasurementEditor from "./WeightMeasurementEditor";
-
+import WeightMeasurementDelete from "./WeightMeasurementDelete";
 type Measurement = {
   id: string;
   measured_at: string;
   weight_kg: string;
   note: string | null;
 };
-
 type HistoryPage = {
   items: Measurement[];
   total: number;
   limit: number;
   offset: number;
 };
-
 type Props = {
   token: string;
   onSessionExpired: () => void;
   onMeasurementSaved: () => void;
 };
-
 const PAGE_SIZE = 10;
-
 function localDateTime() {
   const now = new Date();
   const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
   return local.toISOString().slice(0, 16);
 }
-
 export default function WeightHistory({
   token,
   onSessionExpired,
@@ -43,7 +38,6 @@ export default function WeightHistory({
     data: HistoryPage | null;
     error: string;
   } | null>(null);
-
   const [measuredAt, setMeasuredAt] = useState(localDateTime);
   const [weight, setWeight] = useState("");
   const [note, setNote] = useState("");
@@ -52,17 +46,43 @@ export default function WeightHistory({
   const [success, setSuccess] = useState("");
   const [editingMeasurement, setEditingMeasurement] =
     useState<Measurement | null>(null);
-
+  const [deletingMeasurement, setDeletingMeasurement] =
+    useState<Measurement | null>(null);
   const key = `${page}:${revision}`;
   const current = result?.key === key ? result : null;
   const loading = current === null;
   const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-
+  const actionHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const historyHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const actionButtonRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (editingMeasurement || deletingMeasurement) {
+      const heading = actionHeadingRef.current;
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+        block: "start",
+      });
+      return;
+    }
+    const button = actionButtonRef.current;
+    if (!button) return;
+    const target = button.isConnected ? button : historyHeadingRef.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+      block: "center",
+    });
+    actionButtonRef.current = null;
+  }, [editingMeasurement, deletingMeasurement]);
   useEffect(() => {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 15000);
     let active = true;
-
     async function loadHistory() {
       try {
         const response = await fetch(
@@ -72,20 +92,15 @@ export default function WeightHistory({
             signal: controller.signal,
           },
         );
-
         if (!active) return;
-
         if (response.status === 401) {
           onSessionExpired();
           return;
         }
-
         if (!response.ok) {
           throw new Error("Не вдалося завантажити історію.");
         }
-
         const data: HistoryPage = await response.json();
-
         if (active) {
           setResult({ key, data, error: "" });
         }
@@ -101,27 +116,21 @@ export default function WeightHistory({
         window.clearTimeout(timeout);
       }
     }
-
     void loadHistory();
-
     return () => {
       active = false;
       controller.abort();
       window.clearTimeout(timeout);
     };
   }, [key, page, token, onSessionExpired]);
-
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
-
     setFormError("");
     setSuccess("");
-
     const normalizedWeight = weight.trim().replace(",", ".");
     const numericWeight = Number(normalizedWeight);
     const date = new Date(measuredAt);
-
     if (
       !/^\d+(\.\d{1,2})?$/.test(normalizedWeight) ||
       !Number.isFinite(numericWeight) ||
@@ -131,7 +140,6 @@ export default function WeightHistory({
       setFormError("Вкажіть вагу від 20 до 500 кг, до двох знаків після коми.");
       return;
     }
-
     if (
       !Number.isFinite(date.getTime()) ||
       date.getTime() > Date.now() + 5 * 60000
@@ -139,11 +147,9 @@ export default function WeightHistory({
       setFormError("Вкажіть коректний час вимірювання, не в майбутньому.");
       return;
     }
-
     setSaving(true);
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 15000);
-
     try {
       const response = await fetch("/api/v1/weight-measurements", {
         method: "POST",
@@ -158,24 +164,19 @@ export default function WeightHistory({
         }),
         signal: controller.signal,
       });
-
       if (response.status === 401) {
         onSessionExpired();
         return;
       }
-
       if (response.status === 409) {
         throw new Error("Вимірювання на цей час уже існує. Перевірте історію.");
       }
-
       if (response.status === 422) {
         throw new Error("Перевірте вагу, дату та примітку.");
       }
-
       if (!response.ok) {
         throw new Error("Не вдалося зберегти вимірювання.");
       }
-
       setWeight("");
       setNote("");
       setMeasuredAt(localDateTime());
@@ -196,7 +197,6 @@ export default function WeightHistory({
       setSaving(false);
     }
   }
-
   function handleEdited() {
     setEditingMeasurement(null);
     setFormError("");
@@ -205,19 +205,34 @@ export default function WeightHistory({
     setRevision((value) => value + 1);
     onMeasurementSaved();
   }
-
+  function handleDeleted(alreadyMissing: boolean) {
+    setDeletingMeasurement(null);
+    setFormError("");
+    setSuccess(
+      alreadyMissing
+        ? "Вимірювання вже відсутнє. Історію оновлено."
+        : "Вимірювання видалено.",
+    );
+    if (page > 0 && current?.data?.items.length === 1) {
+      setPage((value) => value - 1);
+    }
+    setRevision((value) => value + 1);
+    onMeasurementSaved();
+  }
   return (
     <section className="weight-history" aria-labelledby="weight-title">
       <h2 id="weight-title">Історія ваги</h2>
-
-      <h3>
-        {editingMeasurement ? "Редагувати вимірювання" : "Додати вимірювання"}
+      <h3 ref={actionHeadingRef} tabIndex={-1} className="action-heading">
+        {editingMeasurement
+          ? "Редагувати вимірювання"
+          : deletingMeasurement
+            ? "Підтвердити видалення"
+            : "Додати вимірювання"}
       </h3>
       <p className="time-hint">
         Час введення та історія показані у часовому поясі браузера:{" "}
         {browserTimezone}.
       </p>
-
       {editingMeasurement ? (
         <WeightMeasurementEditor
           key={editingMeasurement.id}
@@ -225,6 +240,15 @@ export default function WeightHistory({
           token={token}
           onSaved={handleEdited}
           onCancel={() => setEditingMeasurement(null)}
+          onSessionExpired={onSessionExpired}
+        />
+      ) : deletingMeasurement ? (
+        <WeightMeasurementDelete
+          key={deletingMeasurement.id}
+          measurement={deletingMeasurement}
+          token={token}
+          onDeleted={handleDeleted}
+          onCancel={() => setDeletingMeasurement(null)}
           onSessionExpired={onSessionExpired}
         />
       ) : (
@@ -238,7 +262,6 @@ export default function WeightHistory({
             disabled={saving}
             required
           />
-
           <label htmlFor="weight">Вага, кг</label>
           <input
             id="weight"
@@ -253,7 +276,6 @@ export default function WeightHistory({
             disabled={saving}
             required
           />
-
           <label htmlFor="measurement-note">Примітка — необов’язково</label>
           <input
             id="measurement-note"
@@ -263,7 +285,6 @@ export default function WeightHistory({
             onChange={(event) => setNote(event.target.value)}
             disabled={saving}
           />
-
           {formError && (
             <p className="error" role="alert">
               {formError}
@@ -274,39 +295,39 @@ export default function WeightHistory({
               {success}
             </p>
           )}
-
           <button type="submit" disabled={saving}>
             {saving ? "Зберігаємо…" : "Зберегти вимірювання"}
           </button>
         </form>
       )}
-
       <div className="history-heading">
-        <h3>Ваші вимірювання</h3>
+        <h3 ref={historyHeadingRef} tabIndex={-1}>
+          Ваші вимірювання
+        </h3>
         <button
           type="button"
           className="secondary compact"
-          disabled={loading || saving || editingMeasurement !== null}
+          disabled={
+            loading ||
+            saving ||
+            editingMeasurement !== null ||
+            deletingMeasurement !== null
+          }
           onClick={() => setRevision((value) => value + 1)}
         >
           Оновити
         </button>
       </div>
-
       {loading && <p role="status">Завантажуємо історію…</p>}
-
       {current?.error && (
         <p className="error" role="alert">
           {current.error}
         </p>
       )}
-
       {current?.data && (
         <>
           <WeightChart measurements={current.data.items} />
-
           <p className="time-hint">Усього вимірювань: {current.data.total}</p>
-
           {current.data.items.length === 0 ? (
             <p>На цій сторінці немає вимірювань.</p>
           ) : (
@@ -336,19 +357,46 @@ export default function WeightHistory({
                         <button
                           type="button"
                           className="secondary compact"
-                          disabled={saving || editingMeasurement !== null}
+                          disabled={
+                            saving ||
+                            editingMeasurement !== null ||
+                            deletingMeasurement !== null
+                          }
                           aria-label={`Редагувати вимірювання ${Number(
                             item.weight_kg,
                           ).toFixed(2)} кг від ${new Date(
                             item.measured_at,
                           ).toLocaleString("uk-UA")}`}
-                          onClick={() => {
+                          onClick={(event) => {
+                            actionButtonRef.current = event.currentTarget;
                             setFormError("");
                             setSuccess("");
                             setEditingMeasurement(item);
                           }}
                         >
                           Редагувати
+                        </button>
+                        <button
+                          type="button"
+                          className="secondary compact delete-action"
+                          disabled={
+                            saving ||
+                            editingMeasurement !== null ||
+                            deletingMeasurement !== null
+                          }
+                          aria-label={`Видалити вимірювання ${Number(
+                            item.weight_kg,
+                          ).toFixed(2)} кг від ${new Date(
+                            item.measured_at,
+                          ).toLocaleString("uk-UA")}`}
+                          onClick={(event) => {
+                            actionButtonRef.current = event.currentTarget;
+                            setFormError("");
+                            setSuccess("");
+                            setDeletingMeasurement(item);
+                          }}
+                        >
+                          Видалити
                         </button>
                       </td>
                     </tr>
@@ -357,11 +405,15 @@ export default function WeightHistory({
               </table>
             </div>
           )}
-
           <div className="pagination">
             <button
               className="secondary compact"
-              disabled={page === 0 || saving || editingMeasurement !== null}
+              disabled={
+                page === 0 ||
+                saving ||
+                editingMeasurement !== null ||
+                deletingMeasurement !== null
+              }
               onClick={() => setPage((value) => value - 1)}
             >
               Назад
@@ -372,7 +424,8 @@ export default function WeightHistory({
               disabled={
                 (page + 1) * PAGE_SIZE >= current.data.total ||
                 saving ||
-                editingMeasurement !== null
+                editingMeasurement !== null ||
+                deletingMeasurement !== null
               }
               onClick={() => setPage((value) => value + 1)}
             >

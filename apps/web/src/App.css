@@ -483,3 +483,50 @@ footer {
 .measurement-actions {
   white-space: nowrap;
 }
+
+.delete-confirmation {
+  padding: 20px;
+  background: #fff7f5;
+  border: 1px solid #efc9c1;
+  border-radius: 14px;
+}
+
+.delete-confirmation > p:first-child {
+  margin-top: 0;
+  line-height: 1.6;
+}
+
+.danger-button {
+  background: #a3332b;
+}
+
+.danger-button:hover:not(:disabled) {
+  background: #842820;
+}
+
+.secondary.delete-action {
+  margin-left: 8px;
+  color: #a3332b;
+  border-color: #e4b8b1;
+}
+
+.secondary.delete-action:hover:not(:disabled) {
+  background: #fff0ed;
+}
+
+.action-heading {
+  scroll-margin-top: 24px;
+}
+
+.action-heading:focus,
+.history-heading h3:focus {
+  outline: 2px solid #72bca3;
+  outline-offset: 6px;
+  border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weight-history {
+    scroll-behavior: auto;
+  }
+}
