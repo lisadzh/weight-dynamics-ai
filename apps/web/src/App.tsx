@@ -5,6 +5,7 @@ import WeightHistory from "./WeightHistory";
 import { useSession } from "./useSession";
 import type { User } from "./useSession";
 import WeightForecast from "./WeightForecast";
+import DailyHealthRecords from "./DailyHealthRecords";
 
 export default function App() {
   const [email, setEmail] = useState("");
@@ -182,6 +183,16 @@ export default function App() {
               token={session.token}
               onSessionExpired={handleSessionExpired}
               onMeasurementSaved={() =>
+                setForecastRevision((value) => value + 1)
+              }
+            />
+
+            <DailyHealthRecords
+              key={session.user.id}
+              token={session.token}
+              timezone={session.user.profile?.timezone ?? "UTC"}
+              onSessionExpired={handleSessionExpired}
+              onRecordSaved={() =>
                 setForecastRevision((value) => value + 1)
               }
             />
