@@ -33,3 +33,19 @@
   .health-history-heading { flex-wrap: wrap; }
   .health-pagination { flex-wrap: wrap; }
 }
+
+.health-record-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+.health-record-heading h4 { margin: 0; }
+.health-record-heading button { flex-shrink: 0; }
+.health-record-editing { border-color: #72bca3; background: #f8fbf9; box-shadow: 0 0 0 2px #edf5f0; }
+.health-inline-editor { padding-top: 18px; border-top: 1px solid #d4e6da; }
+.health-inline-editor h5 { margin: 0 0 8px; color: #176b52; font-size: 17px; }
+.health-inline-editor h5:focus, .health-history-heading h3:focus { outline: 2px solid #72bca3; outline-offset: 5px; border-radius: 3px; }
+.health-inline-editor fieldset { min-width: 0; margin: 0 0 20px; padding: 16px; border: 1px solid #dfe7e2; border-radius: 12px; background: white; }
+.health-inline-editor legend { padding: 0 8px; color: #365c49; font-size: 14px; font-weight: 700; }
+.health-editor-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.health-editor-actions button { flex: 1 1 180px; }
+@media (max-width: 520px) {
+  .health-record-heading { align-items: flex-start; flex-wrap: wrap; }
+  .health-inline-editor fieldset { padding: 12px; }
+}
