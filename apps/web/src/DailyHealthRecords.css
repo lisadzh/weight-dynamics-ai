@@ -49,3 +49,16 @@
   .health-record-heading { align-items: flex-start; flex-wrap: wrap; }
   .health-inline-editor fieldset { padding: 12px; }
 }
+
+.health-record-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.secondary.health-delete-action { color: #a3332b; border-color: #e4b8b1; }
+.secondary.health-delete-action:hover:not(:disabled) { background: #fff0ed; }
+.health-record-deleting { border-color: #e4b8b1; }
+.health-delete-confirmation { margin: 0 0 20px; padding: 18px; border: 1px solid #efc9c1; border-radius: 12px; background: #fff7f5; }
+.health-delete-confirmation h5 { margin: 0 0 10px; color: #a3332b; font-size: 17px; }
+.health-delete-confirmation > p { margin: 0 0 18px; font-size: 14px; line-height: 1.6; }
+@media (max-width: 520px) {
+  .health-record-actions { width: 100%; }
+  .health-record-actions button { flex: 1 1 120px; }
+  .health-delete-confirmation { padding: 14px; }
+}

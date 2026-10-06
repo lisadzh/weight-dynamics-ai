@@ -184,7 +184,7 @@ function HealthRecordForm({ token, timezone, onSessionExpired, record, blocked =
     <p className="health-counter">{note.length}/500</p>
     {error && <p className="error" role="alert">{error}</p>}
     {notice && <p className="time-hint" role="status">{notice}</p>}
-    {blocked && <p className="time-hint">Спершу завершіть або скасуйте редагування відкритого запису.</p>}
+    {blocked && <p className="time-hint">Спершу завершіть або скасуйте редагування чи видалення відкритого запису.</p>}
     <div className="health-editor-actions">
       <button type="submit" disabled={disabled}>{busy ? "Зберігаємо…" : record ? "Зберегти зміни" : "Зберегти запис"}</button>
       {onCancel && <button type="button" className="secondary" disabled={busy} onClick={onCancel}>Скасувати</button>}
@@ -192,10 +192,67 @@ function HealthRecordForm({ token, timezone, onSessionExpired, record, blocked =
   </form>;
 }
 
-function HistoryPage({ token, timezone, offset, editingId, saving, onSavingChange, onEditingChange, onSessionExpired, onPageChange, onUpdated }: {
-  token: string; timezone: string; offset: number; editingId: string | null;
+function DeleteConfirmation({ record, token, onSessionExpired, onSavingChange, onDeleted, onCancel }: {
+  record: HealthRecord; token: string; onSessionExpired: () => void;
+  onSavingChange: (saving: boolean) => void;
+  onDeleted: (alreadyMissing: boolean) => void; onCancel: () => void;
+}) {
+  const prefix = useId();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const controllerRef = useRef<AbortController | null>(null);
+  const cancelButton = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    cancelButton.current?.focus({ preventScroll: true });
+    return () => { controllerRef.current?.abort(); controllerRef.current = null; };
+  }, []);
+
+  async function handleDelete() {
+    if (controllerRef.current) return;
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    let timedOut = false;
+    const timeout = window.setTimeout(() => { timedOut = true; controller.abort(); }, 15000);
+    setBusy(true); setError(""); onSavingChange(true);
+    try {
+      const response = await fetch(`/api/v1/daily-health-records/${record.id}`, {
+        method: "DELETE", headers: { Authorization: `Bearer ${token}` }, signal: controller.signal,
+      });
+      if (controllerRef.current !== controller) return;
+      if (response.status === 401) { onSessionExpired(); return; }
+      if (response.status === 404) { onDeleted(true); return; }
+      if (!response.ok) throw new Error("Не вдалося видалити запис. Спробуйте ще раз.");
+      onDeleted(false);
+    } catch (caught: unknown) {
+      if (controllerRef.current === controller) {
+        setError(timedOut
+          ? "Відповідь не надійшла вчасно. Скасуйте підтвердження й оновіть історію: сервер міг уже видалити запис."
+          : requestError(caught, false));
+      }
+    } finally {
+      window.clearTimeout(timeout);
+      if (controllerRef.current === controller) { controllerRef.current = null; setBusy(false); onSavingChange(false); }
+    }
+  }
+  return <section className="health-delete-confirmation" aria-labelledby={`${prefix}-title`} aria-busy={busy}>
+    <h5 id={`${prefix}-title`}>Видалити запис?</h5>
+    <p>Усі показники та нотатка за {formatDate(record.record_date)} будуть видалені. Цю дію неможливо скасувати.</p>
+    {error && <p className="error" role="alert">{error}</p>}
+    <div className="health-editor-actions">
+      <button type="button" className="danger-button" disabled={busy} onClick={() => void handleDelete()}>
+        {busy ? "Видаляємо…" : "Так, видалити запис"}
+      </button>
+      <button ref={cancelButton} type="button" className="secondary" disabled={busy} onClick={onCancel}>Скасувати</button>
+    </div>
+  </section>;
+}
+
+function HistoryPage({ token, timezone, offset, editingId, deletingId, saving, onSavingChange, onEditingChange, onDeletingChange, onSessionExpired, onPageChange, onUpdated, onDeleted }: {
+  token: string; timezone: string; offset: number; editingId: string | null; deletingId: string | null;
   onEditingChange: (id: string | null) => void; onSessionExpired: () => void;
   onPageChange: (offset: number) => void; onUpdated: (date: string, previousDate: string) => void;
+  onDeletingChange: (id: string | null) => void;
+  onDeleted: (date: string, remainingTotal: number, alreadyMissing: boolean) => void;
   saving: boolean; onSavingChange: (saving: boolean) => void;
 }) {
   const [data, setData] = useState<RecordPage | null>(null);
@@ -219,27 +276,46 @@ function HistoryPage({ token, timezone, offset, editingId, saving, onSavingChang
         if (!Array.isArray(result.items) || !Number.isInteger(result.total) || result.total < 0) {
           throw new Error("Сервер повернув некоректну історію записів.");
         }
-        if (active) setData(result);
+        if (!active) return;
+        if (offset > 0 && offset >= result.total) {
+          onPageChange(Math.floor(Math.max(0, result.total - 1) / pageSize) * pageSize);
+          return;
+        }
+        setData(result);
       } catch (caught: unknown) {
         if (active) setError(requestError(caught, timedOut));
       } finally { window.clearTimeout(timeout); }
     }
     void load();
     return () => { active = false; window.clearTimeout(timeout); controller.abort(); };
-  }, [token, offset, onSessionExpired]);
+  }, [token, offset, onSessionExpired, onPageChange]);
   if (error) return <p className="error" role="alert">{error}</p>;
   if (!data) return <p className="time-hint" role="status">Завантажуємо записи…</p>;
   if (data.total === 0) return <p className="health-empty">Щоденних записів ще немає. Додайте перший — достатньо одного показника.</p>;
   return <>
     <div className="health-record-list">
-      {data.items.map((record) => <article className={`health-record${editingId === record.id ? " health-record-editing" : ""}`} key={record.id}>
+      {data.items.map((record) => <article className={`health-record${editingId === record.id ? " health-record-editing" : ""}${deletingId === record.id ? " health-record-deleting" : ""}`} key={record.id}>
         <div className="health-record-heading">
           <h4><time dateTime={record.record_date}>{formatDate(record.record_date)}</time></h4>
+          <div className="health-record-actions">
           <button type="button" className="secondary compact" aria-expanded={editingId === record.id}
             aria-label={`Редагувати запис за ${formatDate(record.record_date)}`}
             ref={(element) => { if (element) actionButtons.current.set(record.id, element); else actionButtons.current.delete(record.id); }}
-            disabled={editingId !== null || saving} onClick={() => onEditingChange(record.id)}>Редагувати</button>
+            disabled={editingId !== null || deletingId !== null || saving} onClick={() => onEditingChange(record.id)}>Редагувати</button>
+          <button type="button" className="secondary compact health-delete-action" aria-expanded={deletingId === record.id}
+            aria-label={`Видалити запис за ${formatDate(record.record_date)}`}
+            ref={(element) => { if (element) actionButtons.current.set(`${record.id}:delete`, element); else actionButtons.current.delete(`${record.id}:delete`); }}
+            disabled={editingId !== null || deletingId !== null || saving}
+            onClick={() => onDeletingChange(record.id)}>Видалити</button>
+          </div>
         </div>
+        {deletingId === record.id && <DeleteConfirmation record={record} token={token}
+          onSessionExpired={onSessionExpired} onSavingChange={onSavingChange}
+          onDeleted={(alreadyMissing) => onDeleted(record.record_date, Math.max(0, data.total - 1), alreadyMissing)}
+          onCancel={() => {
+            onDeletingChange(null);
+            window.requestAnimationFrame(() => actionButtons.current.get(`${record.id}:delete`)?.focus({ preventScroll: true }));
+          }} />}
         {editingId === record.id ? <HealthRecordForm record={record} token={token} timezone={timezone}
           onSessionExpired={onSessionExpired} onSavingChange={onSavingChange} onSaved={(date) => onUpdated(date, record.record_date)}
           onCancel={() => {
@@ -255,13 +331,14 @@ function HistoryPage({ token, timezone, offset, editingId, saving, onSavingChang
           </dl>
           {record.note && <p className="health-note">{record.note}</p>}
         </>}
+
       </article>)}
     </div>
     <nav className="health-pagination" aria-label="Сторінки щоденних записів">
-      <button type="button" className="secondary compact" disabled={offset === 0 || editingId !== null || saving}
+      <button type="button" className="secondary compact" disabled={offset === 0 || editingId !== null || deletingId !== null || saving}
         onClick={() => onPageChange(Math.max(0, offset - pageSize))}>Назад</button>
       <span>{data.items.length ? offset + 1 : 0}–{Math.min(offset + data.items.length, data.total)} із {data.total}</span>
-      <button type="button" className="secondary compact" disabled={offset + pageSize >= data.total || editingId !== null || saving}
+      <button type="button" className="secondary compact" disabled={offset + pageSize >= data.total || editingId !== null || deletingId !== null || saving}
         onClick={() => onPageChange(offset + pageSize)}>Далі</button>
     </nav>
   </>;
@@ -272,12 +349,24 @@ export default function DailyHealthRecords({ token, timezone, onSessionExpired, 
   const [offset, setOffset] = useState(0);
   const [revision, setRevision] = useState(0);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const historyHeading = useRef<HTMLHeadingElement | null>(null);
   function handleSaved(date: string, edited: boolean, dateChanged = false) {
-    setEditingId(null);
+    setEditingId(null); setDeletingId(null);
     setSuccess(`Запис за ${formatDate(date)} ${edited ? "оновлено" : "збережено"}. Прогноз можна сформувати знову.`);
     if (!edited || dateChanged) setOffset(0);
+    setRevision((value) => value + 1);
+    onRecordSaved();
+    window.requestAnimationFrame(() => historyHeading.current?.focus({ preventScroll: true }));
+  }
+  function handleDeleted(date: string, remainingTotal: number, alreadyMissing: boolean) {
+    setDeletingId(null);
+    setSuccess(alreadyMissing
+      ? `Запис за ${formatDate(date)} вже відсутній. Історію буде завантажено знову.`
+      : `Запис за ${formatDate(date)} видалено. Прогноз можна сформувати знову.`);
+    const lastOffset = Math.floor(Math.max(0, remainingTotal - 1) / pageSize) * pageSize;
+    setOffset((value) => Math.min(value, lastOffset));
     setRevision((value) => value + 1);
     onRecordSaved();
     window.requestAnimationFrame(() => historyHeading.current?.focus({ preventScroll: true }));
@@ -290,15 +379,16 @@ export default function DailyHealthRecords({ token, timezone, onSessionExpired, 
     <details className="health-form-panel">
       <summary>Додати щоденний запис</summary>
       <HealthRecordForm token={token} timezone={timezone} onSessionExpired={onSessionExpired}
-        blocked={editingId !== null} onSavingChange={setSaving} onSaved={(date) => handleSaved(date, false)} />
+        blocked={editingId !== null || deletingId !== null} onSavingChange={setSaving} onSaved={(date) => handleSaved(date, false)} />
     </details>
     <div className="health-history-heading">
       <h3 ref={historyHeading} tabIndex={-1}>Історія щоденних записів</h3>
-      <button type="button" className="secondary compact" disabled={editingId !== null || saving}
+      <button type="button" className="secondary compact" disabled={editingId !== null || deletingId !== null || saving}
         onClick={() => setRevision((value) => value + 1)}>Оновити</button>
     </div>
     <HistoryPage key={`${revision}:${offset}`} token={token} timezone={timezone} offset={offset}
-      editingId={editingId} saving={saving} onSavingChange={setSaving} onEditingChange={(id) => { setSuccess(""); setEditingId(id); }}
+      editingId={editingId} deletingId={deletingId} saving={saving} onSavingChange={setSaving} onEditingChange={(id) => { setSuccess(""); setEditingId(id); }}
+      onDeletingChange={(id) => { setSuccess(""); setDeletingId(id); }} onDeleted={handleDeleted}
       onSessionExpired={onSessionExpired} onPageChange={setOffset} onUpdated={(date, previousDate) => handleSaved(date, true, date !== previousDate)} />
   </section>;
 }
