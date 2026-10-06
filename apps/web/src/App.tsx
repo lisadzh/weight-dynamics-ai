@@ -8,6 +8,8 @@ import WeightForecast from "./WeightForecast";
 import DailyHealthRecords from "./DailyHealthRecords";
 import RegisterForm from "./RegisterForm";
 import ProfileEditor from "./ProfileEditor";
+import DashboardNavigation from "./DashboardNavigation";
+import type { DashboardSection } from "./DashboardNavigation";
 
 export default function App() {
   const [email, setEmail] = useState("");
@@ -27,6 +29,7 @@ export default function App() {
   const [forecastRevision, setForecastRevision] = useState(0);
   const [registering, setRegistering] = useState(false);
   const [registrationNotice, setRegistrationNotice] = useState("");
+  const [activeSection, setActiveSection] = useState<DashboardSection>("weight");
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -84,6 +87,7 @@ export default function App() {
       const user: User = await userResponse.json();
 
       startSession({ token: tokenData.access_token, user });
+      setActiveSection("weight");
       setPassword("");
       setRegistrationNotice("");
     } catch (caught: unknown) {
@@ -106,6 +110,7 @@ export default function App() {
 
   function handleLogout() {
     endSession();
+    setActiveSection("weight");
     setPassword("");
     setError("");
     setRegistering(false);
@@ -114,12 +119,13 @@ export default function App() {
 
   const handleSessionExpired = useCallback(() => {
     endSession();
+    setActiveSection("weight");
     setPassword("");
     setError("Сесія завершилася. Увійдіть знову.");
   }, [endSession]);
 
   return (
-    <main className="page">
+    <main className={session ? "page dashboard-page" : "page"}>
       <header className="brand">
         <span className="brand-mark" aria-hidden="true">
           W
@@ -174,57 +180,74 @@ export default function App() {
                 : ""}
               !
             </h1>
-            <p className="intro">Ви увійшли до свого облікового запису.</p>
+            <p className="intro">Переглядайте вимірювання, додавайте показники та формуйте прогноз.</p>
 
-            <dl className="account">
-              <div>
-                <dt>Електронна пошта</dt>
-                <dd>{session.user.email}</dd>
+            <DashboardNavigation selected={activeSection} onSelect={setActiveSection} />
+
+            <div id="dashboard-panel-profile" className="dashboard-panel" role="tabpanel"
+              aria-labelledby="dashboard-tab-profile" hidden={activeSection !== "profile"} tabIndex={0}>
+              <div className="dashboard-account">
+                <h2 className="dashboard-account-title">Мій профіль</h2>
+                <dl className="account">
+                  <div>
+                    <dt>Електронна пошта</dt>
+                    <dd>{session.user.email}</dd>
+                  </div>
+                  <div>
+                    <dt>Часовий пояс</dt>
+                    <dd>{session.user.profile?.timezone ?? "Не вказано"}</dd>
+                  </div>
+                </dl>
               </div>
-              <div>
-                <dt>Часовий пояс</dt>
-                <dd>{session.user.profile?.timezone ?? "Не вказано"}</dd>
-              </div>
-            </dl>
 
-            <ProfileEditor
-              key={session.user.id}
-              token={session.token}
-              profile={session.user.profile}
-              onSessionExpired={handleSessionExpired}
-              onProfileSaved={(profile) => {
-                updateProfile(session.user.id, profile);
-                setForecastRevision((value) => value + 1);
-              }}
-            />
+              <ProfileEditor
+                key={session.user.id}
+                token={session.token}
+                profile={session.user.profile}
+                onSessionExpired={handleSessionExpired}
+                onProfileSaved={(profile) => {
+                  updateProfile(session.user.id, profile);
+                  setForecastRevision((value) => value + 1);
+                }}
+              />
+            </div>
 
-            <WeightHistory
-              token={session.token}
-              onSessionExpired={handleSessionExpired}
-              onMeasurementSaved={() =>
-                setForecastRevision((value) => value + 1)
-              }
-            />
+            <div id="dashboard-panel-weight" className="dashboard-panel" role="tabpanel"
+              aria-labelledby="dashboard-tab-weight" hidden={activeSection !== "weight"} tabIndex={0}>
+              <WeightHistory
+                token={session.token}
+                onSessionExpired={handleSessionExpired}
+                onMeasurementSaved={() =>
+                  setForecastRevision((value) => value + 1)
+                }
+              />
+            </div>
 
-            <DailyHealthRecords
-              key={session.user.id}
-              token={session.token}
-              timezone={session.user.profile?.timezone ?? "UTC"}
-              onSessionExpired={handleSessionExpired}
-              onRecordSaved={() =>
-                setForecastRevision((value) => value + 1)
-              }
-            />
+            <div id="dashboard-panel-daily" className="dashboard-panel" role="tabpanel"
+              aria-labelledby="dashboard-tab-daily" hidden={activeSection !== "daily"} tabIndex={0}>
+              <DailyHealthRecords
+                key={session.user.id}
+                token={session.token}
+                timezone={session.user.profile?.timezone ?? "UTC"}
+                onSessionExpired={handleSessionExpired}
+                onRecordSaved={() =>
+                  setForecastRevision((value) => value + 1)
+                }
+              />
+            </div>
 
-            <WeightForecast
-              key={`${session.user.id}:${forecastRevision}`}
-              token={session.token}
-              onSessionExpired={handleSessionExpired}
-            />
+            <div id="dashboard-panel-forecast" className="dashboard-panel" role="tabpanel"
+              aria-labelledby="dashboard-tab-forecast" hidden={activeSection !== "forecast"} tabIndex={0}>
+              <WeightForecast
+                key={`${session.user.id}:${forecastRevision}`}
+                token={session.token}
+                onSessionExpired={handleSessionExpired}
+              />
+            </div>
 
-            <button className="secondary" onClick={handleLogout}>
-              Вийти
-            </button>
+            <div className="dashboard-footer">
+              <button type="button" className="secondary compact" onClick={handleLogout}>Вийти</button>
+            </div>
           </>
         ) : registering ? (
           <RegisterForm

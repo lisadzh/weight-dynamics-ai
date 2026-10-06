@@ -1,0 +1,22 @@
+.dashboard-page { justify-content: flex-start; }
+.dashboard-navigation { position: sticky; top: 16px; z-index: 10; display: grid; grid-template-columns: 1fr 1fr 1.7fr 1fr; gap: 6px; margin: 0 0 24px; padding: 7px; background: #f1f6f3; border: 1px solid #d8e5dd; border-radius: 16px; box-shadow: 0 8px 24px #163c2510; }
+.dashboard-tab { min-width: 0; padding: 12px 10px; background: transparent; color: #466453; border: 1px solid transparent; border-radius: 10px; font-size: 14px; line-height: 1.4; font-weight: 650; transition: background-color .15s ease, color .15s ease, box-shadow .15s ease; }
+.dashboard-tab:hover:not(:disabled) { background: #e0ece4; color: #10543f; }
+.dashboard-tab[aria-selected="true"] { background: #176b52; color: white; border-color: #176b52; box-shadow: 0 4px 12px #176b5226; }
+.dashboard-tab[aria-selected="true"]:hover:not(:disabled) { background: #10543f; color: white; }
+.dashboard-tab:focus-visible { outline: 3px solid #72bca3; outline-offset: 2px; }
+.dashboard-panel { scroll-margin-top: 100px; }
+.dashboard-panel[hidden] { display: none; }
+.dashboard-panel:focus-visible { outline: 2px solid #72bca3; outline-offset: 7px; border-radius: 12px; }
+.dashboard-panel > .weight-history, .dashboard-panel > .daily-health, .dashboard-panel > .forecast-section { margin: 0; padding-top: 0; border-top: 0; }
+.dashboard-panel > .profile-section { margin-bottom: 0; }
+.dashboard-account { padding: 0 4px; }
+.dashboard-account-title { margin: 0 0 8px; font-size: 24px; }
+.dashboard-footer { display: flex; justify-content: flex-end; margin-top: 28px; padding-top: 20px; border-top: 1px solid #e6ece8; }
+@media (max-width: 620px) {
+  .dashboard-navigation { grid-template-columns: repeat(2, minmax(0, 1fr)); top: 8px; gap: 6px; padding: 6px; border-radius: 14px; }
+  .dashboard-tab { padding: 11px 8px; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-tab { transition: none; }
+}
