@@ -7,6 +7,7 @@ import type { User } from "./useSession";
 import WeightForecast from "./WeightForecast";
 import DailyHealthRecords from "./DailyHealthRecords";
 import RegisterForm from "./RegisterForm";
+import ProfileEditor from "./ProfileEditor";
 
 export default function App() {
   const [email, setEmail] = useState("");
@@ -18,6 +19,7 @@ export default function App() {
     sessionNotice,
     startSession,
     endSession,
+    updateProfile,
     retryRestore,
   } = useSession();
   const [busy, setBusy] = useState(false);
@@ -184,6 +186,17 @@ export default function App() {
                 <dd>{session.user.profile?.timezone ?? "Не вказано"}</dd>
               </div>
             </dl>
+
+            <ProfileEditor
+              key={session.user.id}
+              token={session.token}
+              profile={session.user.profile}
+              onSessionExpired={handleSessionExpired}
+              onProfileSaved={(profile) => {
+                updateProfile(session.user.id, profile);
+                setForecastRevision((value) => value + 1);
+              }}
+            />
 
             <WeightHistory
               token={session.token}

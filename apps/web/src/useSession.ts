@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 
+export type UserProfile = {
+  display_name: string | null;
+  birth_date: string | null;
+  height_cm: string | number | null;
+  biological_sex: "female" | "male" | "other" | "prefer_not_to_say" | null;
+  timezone: string;
+};
+
 export type User = {
   id: string;
   email: string;
   is_active: boolean;
-  profile: {
-    display_name: string | null;
-    timezone: string;
-  } | null;
+  profile: UserProfile | null;
 };
 
 type Session = {
@@ -64,6 +69,13 @@ export function useSession() {
     setRestoring(false);
     setRestoreError("");
     setSessionNotice("");
+  }, []);
+
+  const updateProfile = useCallback((userId: string, profile: UserProfile) => {
+    setSession((current) => {
+      if (!current || current.user.id !== userId) return current;
+      return { ...current, user: { ...current.user, profile } };
+    });
   }, []);
 
   function retryRestore() {
@@ -135,6 +147,7 @@ export function useSession() {
     sessionNotice,
     startSession,
     endSession,
+    updateProfile,
     retryRestore,
   };
 }
