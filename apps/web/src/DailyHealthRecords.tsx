@@ -20,6 +20,7 @@ type HealthRecord = Record<FieldName, string | number | null> & {
   record_date: string;
   note: string | null;
 };
+type DateRange = { from: string; to: string };
 type RecordPage = { items: HealthRecord[]; total: number };
 type Props = {
   token: string;
@@ -247,8 +248,8 @@ function DeleteConfirmation({ record, token, onSessionExpired, onSavingChange, o
   </section>;
 }
 
-function HistoryPage({ token, timezone, offset, editingId, deletingId, saving, onSavingChange, onEditingChange, onDeletingChange, onSessionExpired, onPageChange, onUpdated, onDeleted }: {
-  token: string; timezone: string; offset: number; editingId: string | null; deletingId: string | null;
+function HistoryPage({ token, timezone, dateRange, offset, editingId, deletingId, saving, onSavingChange, onEditingChange, onDeletingChange, onSessionExpired, onPageChange, onUpdated, onDeleted }: {
+  token: string; timezone: string; dateRange: DateRange; offset: number; editingId: string | null; deletingId: string | null;
   onEditingChange: (id: string | null) => void; onSessionExpired: () => void;
   onPageChange: (offset: number) => void; onUpdated: (date: string, previousDate: string) => void;
   onDeletingChange: (id: string | null) => void;
@@ -258,6 +259,7 @@ function HistoryPage({ token, timezone, offset, editingId, deletingId, saving, o
   const [data, setData] = useState<RecordPage | null>(null);
   const [error, setError] = useState("");
   const actionButtons = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const { from, to } = dateRange;
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
@@ -265,8 +267,11 @@ function HistoryPage({ token, timezone, offset, editingId, deletingId, saving, o
     const timeout = window.setTimeout(() => { timedOut = true; controller.abort(); }, 15000);
     async function load() {
       try {
+        const query = new URLSearchParams({ limit: String(pageSize), offset: String(offset) });
+        if (from) query.set("recorded_from", from);
+        if (to) query.set("recorded_to", to);
         const response = await fetch(
-          `/api/v1/daily-health-records?limit=${pageSize}&offset=${offset}`,
+          `/api/v1/daily-health-records?${query.toString()}`,
           { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal },
         );
         if (!active) return;
@@ -288,10 +293,12 @@ function HistoryPage({ token, timezone, offset, editingId, deletingId, saving, o
     }
     void load();
     return () => { active = false; window.clearTimeout(timeout); controller.abort(); };
-  }, [token, offset, onSessionExpired, onPageChange]);
+  }, [token, offset, from, to, onSessionExpired, onPageChange]);
   if (error) return <p className="error" role="alert">{error}</p>;
   if (!data) return <p className="time-hint" role="status">Завантажуємо записи…</p>;
-  if (data.total === 0) return <p className="health-empty">Щоденних записів ще немає. Додайте перший — достатньо одного показника.</p>;
+  if (data.total === 0) return <p className="health-empty">{from || to
+    ? "За обраний період записів немає. Змініть дати або скиньте фільтр."
+    : "Щоденних записів ще немає. Додайте перший — достатньо одного показника."}</p>;
   return <>
     <div className="health-record-list">
       {data.items.map((record) => <article className={`health-record${editingId === record.id ? " health-record-editing" : ""}${deletingId === record.id ? " health-record-deleting" : ""}`} key={record.id}>
@@ -352,9 +359,33 @@ export default function DailyHealthRecords({ token, timezone, onSessionExpired, 
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const historyHeading = useRef<HTMLHeadingElement | null>(null);
+  const filterPrefix = useId();
+  const [draftRange, setDraftRange] = useState<DateRange>({ from: "", to: "" });
+  const [appliedRange, setAppliedRange] = useState<DateRange>({ from: "", to: "" });
+  const [filterError, setFilterError] = useState("");
+  const filtersLocked = editingId !== null || deletingId !== null || saving;
+  const pendingFilter = draftRange.from !== appliedRange.from || draftRange.to !== appliedRange.to;
+
+  function applyFilters(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (filtersLocked) return;
+    setFilterError("");
+    if (draftRange.from && draftRange.to && draftRange.from > draftRange.to) {
+      setFilterError("Дата «Від» не може бути пізнішою за дату «До».");
+      return;
+    }
+    setAppliedRange({ ...draftRange });
+    setOffset(0); setRevision((value) => value + 1); setSuccess("");
+  }
+  function resetFilters() {
+    if (filtersLocked) return;
+    setDraftRange({ from: "", to: "" }); setAppliedRange({ from: "", to: "" });
+    setFilterError(""); setSuccess(""); setOffset(0); setRevision((value) => value + 1);
+  }
   function handleSaved(date: string, edited: boolean, dateChanged = false) {
     setEditingId(null); setDeletingId(null);
-    setSuccess(`Запис за ${formatDate(date)} ${edited ? "оновлено" : "збережено"}. Прогноз можна сформувати знову.`);
+    const outsidePeriod = (appliedRange.from && date < appliedRange.from) || (appliedRange.to && date > appliedRange.to);
+    setSuccess(`Запис за ${formatDate(date)} ${edited ? "оновлено" : "збережено"}. Прогноз можна сформувати знову.${outsidePeriod ? " Запис поза обраним періодом — скиньте фільтр, щоб побачити його." : ""}`);
     if (!edited || dateChanged) setOffset(0);
     setRevision((value) => value + 1);
     onRecordSaved();
@@ -386,7 +417,37 @@ export default function DailyHealthRecords({ token, timezone, onSessionExpired, 
       <button type="button" className="secondary compact" disabled={editingId !== null || deletingId !== null || saving}
         onClick={() => setRevision((value) => value + 1)}>Оновити</button>
     </div>
-    <HistoryPage key={`${revision}:${offset}`} token={token} timezone={timezone} offset={offset}
+    <form className="health-filters" onSubmit={applyFilters} aria-label="Фільтр щоденних записів за датою">
+      <p className="health-filter-title">Оберіть період</p>
+      <div className="health-filter-fields">
+        <div className="health-field">
+          <label htmlFor={`${filterPrefix}-from`}>Від</label>
+          <input id={`${filterPrefix}-from`} type="date" min="0001-01-01" max="9999-12-31"
+            value={draftRange.from} disabled={filtersLocked}
+            onChange={(event) => { setDraftRange((current) => ({ ...current, from: event.target.value })); setFilterError(""); }} />
+        </div>
+        <div className="health-field">
+          <label htmlFor={`${filterPrefix}-to`}>До</label>
+          <input id={`${filterPrefix}-to`} type="date" min="0001-01-01" max="9999-12-31"
+            value={draftRange.to} disabled={filtersLocked}
+            onChange={(event) => { setDraftRange((current) => ({ ...current, to: event.target.value })); setFilterError(""); }} />
+        </div>
+      </div>
+      <p className="time-hint">Обидві дати включено. Можна заповнити лише одну межу періоду.</p>
+      {filterError && <p className="error" role="alert">{filterError}</p>}
+      <div className="health-filter-actions">
+        <button type="submit" className="compact" disabled={filtersLocked}>Застосувати</button>
+        <button type="button" className="secondary compact" disabled={filtersLocked} onClick={resetFilters}>Скинути</button>
+      </div>
+      {pendingFilter && !filterError && <p className="health-filter-pending">Дати змінено. Натисніть «Застосувати», щоб оновити історію.</p>}
+      {filtersLocked && <p className="health-filter-pending">Зміна періоду стане доступною після завершення або скасування дії із записом.</p>}
+    </form>
+    <p className="health-active-period" role="status">
+      {appliedRange.from || appliedRange.to
+        ? `Період: ${appliedRange.from ? formatDate(appliedRange.from) : "від початку історії"} — ${appliedRange.to ? formatDate(appliedRange.to) : "без кінцевої дати"}`
+        : "Період: усі записи"}
+    </p>
+    <HistoryPage key={`${revision}:${offset}`} token={token} timezone={timezone} dateRange={appliedRange} offset={offset}
       editingId={editingId} deletingId={deletingId} saving={saving} onSavingChange={setSaving} onEditingChange={(id) => { setSuccess(""); setEditingId(id); }}
       onDeletingChange={(id) => { setSuccess(""); setDeletingId(id); }} onDeleted={handleDeleted}
       onSessionExpired={onSessionExpired} onPageChange={setOffset} onUpdated={(date, previousDate) => handleSaved(date, true, date !== previousDate)} />
