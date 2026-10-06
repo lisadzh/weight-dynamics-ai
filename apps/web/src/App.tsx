@@ -6,6 +6,7 @@ import { useSession } from "./useSession";
 import type { User } from "./useSession";
 import WeightForecast from "./WeightForecast";
 import DailyHealthRecords from "./DailyHealthRecords";
+import RegisterForm from "./RegisterForm";
 
 export default function App() {
   const [email, setEmail] = useState("");
@@ -22,6 +23,8 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [forecastRevision, setForecastRevision] = useState(0);
+  const [registering, setRegistering] = useState(false);
+  const [registrationNotice, setRegistrationNotice] = useState("");
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -80,6 +83,7 @@ export default function App() {
 
       startSession({ token: tokenData.access_token, user });
       setPassword("");
+      setRegistrationNotice("");
     } catch (caught: unknown) {
       if (controller.signal.aborted) {
         setError("Сервер не відповів вчасно. Спробуйте ще раз.");
@@ -102,6 +106,8 @@ export default function App() {
     endSession();
     setPassword("");
     setError("");
+    setRegistering(false);
+    setRegistrationNotice("");
   }
 
   const handleSessionExpired = useCallback(() => {
@@ -207,13 +213,34 @@ export default function App() {
               Вийти
             </button>
           </>
+        ) : registering ? (
+          <RegisterForm
+            onRegistered={(registeredEmail) => {
+              setEmail(registeredEmail);
+              setPassword("");
+              setError("");
+              setRegistering(false);
+              setRegistrationNotice("Обліковий запис створено. Увійдіть зі своєю поштою та паролем.");
+              window.requestAnimationFrame(() => document.getElementById("password")?.focus({ preventScroll: true }));
+            }}
+            onCancel={() => {
+              setRegistering(false);
+              setPassword("");
+              setError("");
+              window.requestAnimationFrame(() => document.getElementById("screen-title")?.focus({ preventScroll: true }));
+            }}
+          />
         ) : (
           <>
             <p className="eyebrow">ВАША ДИНАМІКА. БІЛЬШЕ РОЗУМІННЯ.</p>
-            <h1 id="screen-title">Увійдіть до свого кабінету</h1>
+            <h1 id="screen-title" className="auth-screen-title" tabIndex={-1}>Увійдіть до свого кабінету</h1>
             <p className="intro">
               Історія ваги та пояснення прогнозів — в одному місці.
             </p>
+
+            {registrationNotice && (
+              <p className="success auth-registration-notice" role="status">{registrationNotice}</p>
+            )}
 
             <form onSubmit={handleLogin} aria-busy={busy}>
               <label htmlFor="email">Електронна пошта</label>
@@ -241,7 +268,7 @@ export default function App() {
                 required
               />
 
-              {(error || sessionNotice) && (
+              {(error || (!registrationNotice && sessionNotice)) && (
                 <p className="error" role="alert">
                   {error || sessionNotice}
                 </p>
@@ -251,6 +278,15 @@ export default function App() {
                 {busy ? "Входимо…" : "Увійти"}
               </button>
             </form>
+            <div className="auth-switch">
+              <p>Ще не маєте облікового запису?</p>
+              <button type="button" className="secondary" disabled={busy}
+                onClick={() => {
+                  setPassword(""); setError(""); setRegistrationNotice(""); setRegistering(true);
+                }}>
+                Створити обліковий запис
+              </button>
+            </div>
           </>
         )}
       </section>

@@ -1,0 +1,10 @@
+.auth-switch { margin-top: 24px; padding-top: 20px; border-top: 1px solid #e6ece8; text-align: center; }
+.auth-switch > p { margin: 0 0 12px; color: #5b6b64; font-size: 14px; }
+.register-optional { color: #5b6b64; font-size: 12px; font-weight: 400; }
+.register-hint { margin: -8px 0 20px; color: #5b6b64; font-size: 12px; line-height: 1.6; }
+.register-show-password { display: flex; align-items: center; gap: 10px; margin: -4px 0 20px; font-size: 13px; font-weight: 500; cursor: pointer; }
+.register-show-password input { width: 18px; height: 18px; flex-shrink: 0; padding: 0; margin: 0; accent-color: #176b52; }
+.register-timezone { margin: 0 0 22px; padding: 12px 14px; color: #5b6b64; background: #f8fbf9; border: 1px solid #dfe7e2; border-radius: 10px; font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.register-timezone strong { color: #365c49; font-weight: 650; }
+.auth-screen-title:focus { outline: 2px solid #72bca3; outline-offset: 6px; border-radius: 3px; }
+.auth-registration-notice { margin: 0 0 22px; line-height: 1.6; }
