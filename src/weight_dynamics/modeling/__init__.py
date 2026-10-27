@@ -64,8 +64,22 @@ from weight_dynamics.modeling.temporal_split import (
     WeightForecastTemporalSplit,
     split_weight_forecast_matrix,
 )
+from weight_dynamics.modeling.training_contract import (
+    UnsupportedWeightForecastHorizonError,
+    WeightForecastContractRequiredError,
+    WeightForecastTrainingContract,
+    require_weight_forecast_training_contract,
+    validate_weight_forecast_horizon,
+    validate_weight_forecast_training_contract,
+)
 
 __all__ = [
+    "UnsupportedWeightForecastHorizonError",
+    "WeightForecastContractRequiredError",
+    "WeightForecastTrainingContract",
+    "require_weight_forecast_training_contract",
+    "validate_weight_forecast_horizon",
+    "validate_weight_forecast_training_contract",
     "DEFAULT_RANDOM_FOREST_CONFIGURATIONS",
     "DEFAULT_RIDGE_ALPHAS",
     "FittedWeightForecastPreprocessor",

@@ -6,11 +6,18 @@ from weight_dynamics.api.dependencies import (
     WeightForecastArtifact,
 )
 from weight_dynamics.db.models import User
+from weight_dynamics.modeling import (
+    UnsupportedWeightForecastHorizonError,
+    WeightForecastContractRequiredError,
+    require_weight_forecast_training_contract,
+    validate_weight_forecast_horizon,
+)
 from weight_dynamics.schemas import (
     WeightForecastFeatureImpactResponse,
     WeightForecastRequest,
     WeightForecastResponse,
 )
+from weight_dynamics.schemas.weight_forecast import WeightForecastContractResponse
 from weight_dynamics.services import (
     WeightForecastHistoryRequiredError,
     WeightForecastService,
@@ -38,7 +45,9 @@ def _timezone_name_for_user(user: User) -> str:
     status_code=status.HTTP_200_OK,
     responses={
         status.HTTP_422_UNPROCESSABLE_CONTENT: {
-            "description": ("The user has insufficient weight history for a forecast."),
+            "description": (
+                "The requested horizon or weight history does not meet the model contract."
+            ),
         },
         status.HTTP_503_SERVICE_UNAVAILABLE: {
             "description": ("The configured forecast model or pipeline is unavailable."),
@@ -55,6 +64,8 @@ def create_weight_forecast(
     """Create and explain one forecast for the authenticated user."""
 
     try:
+        contract = require_weight_forecast_training_contract(artifact)
+        validate_weight_forecast_horizon(contract, request.horizon_days)
         result = WeightForecastService(
             session,
             artifact,
@@ -64,10 +75,34 @@ def create_weight_forecast(
             timezone_name=_timezone_name_for_user(current_user),
             explanation_top_n=request.explanation_top_n,
         )
+    except WeightForecastContractRequiredError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "forecast_contract_missing",
+                "message": "Configured model must be rebuilt with an explicit training contract.",
+            },
+        ) from exc
+    except UnsupportedWeightForecastHorizonError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={
+                "code": "unsupported_forecast_horizon",
+                "requested_horizon_days": exc.requested_horizon_days,
+                "supported_horizon_days": list(exc.supported_horizon_days),
+            },
+        ) from exc
     except WeightForecastHistoryRequiredError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail=("At least one weight measurement is required to create a forecast."),
+            detail=(
+                "At least one weight measurement is required to create a forecast."
+                if exc.minimum_weight_days == 1
+                else {
+                    "code": "weight_history_required",
+                    "minimum_weight_days": exc.minimum_weight_days,
+                }
+            ),
         ) from exc
     except WeightForecastUnavailableError as exc:
         raise HTTPException(
@@ -78,6 +113,7 @@ def create_weight_forecast(
     explanation = result.explanations[0]
 
     return WeightForecastResponse(
+        model_contract=WeightForecastContractResponse.model_validate(contract),
         artifact_format_version=result.artifact_format_version,
         model_kind=result.model_kind,
         explanation_top_n=result.top_n,

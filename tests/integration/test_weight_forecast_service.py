@@ -1,5 +1,6 @@
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import cast
 
 import numpy as np
@@ -18,6 +19,7 @@ from weight_dynamics.modeling import (
     WeightForecastModelKind,
     WeightForecastModelMatrix,
     WeightForecastPredictionExplanation,
+    WeightForecastTrainingContract,
 )
 from weight_dynamics.services import (
     WeightForecastHistoryRequiredError,
@@ -34,7 +36,17 @@ FIXED_NOW = datetime(2026, 9, 10, 12, 0, tzinfo=UTC)
 def artifact() -> WeightForecastModelArtifact:
     """Provide an opaque artifact because the final model call is replaced."""
 
-    return cast(WeightForecastModelArtifact, object())
+    return cast(
+        WeightForecastModelArtifact,
+        SimpleNamespace(
+            training_contract=WeightForecastTrainingContract(
+                source_kind="synthetic",
+                source_name="service_test_fixture",
+                source_sha256="a" * 64,
+                supported_horizon_days=(1, 2, 7, 14),
+            )
+        ),
+    )
 
 
 def create_user(

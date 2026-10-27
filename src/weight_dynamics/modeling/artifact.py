@@ -25,6 +25,10 @@ from weight_dynamics.modeling.preprocessing import (
     PREPROCESSED_WEIGHT_FORECAST_FEATURE_NAMES,
     FittedWeightForecastPreprocessor,
 )
+from weight_dynamics.modeling.training_contract import (
+    WeightForecastTrainingContract,
+    validate_weight_forecast_training_contract,
+)
 
 WEIGHT_FORECAST_ARTIFACT_FORMAT_VERSION = 1
 
@@ -52,12 +56,14 @@ class WeightForecastModelArtifact:
     validation_metrics: WeightForecastRegressionMetrics
     test_metrics: WeightForecastRegressionMetrics
     validation_mae_improvement_over_dummy_kg: float
+    training_contract: WeightForecastTrainingContract | None = None
 
 
 def build_weight_forecast_model_artifact(
     selection_result: WeightForecastModelSelectionResult,
     *,
     created_at: datetime | None = None,
+    training_contract: WeightForecastTrainingContract | None = None,
 ) -> WeightForecastModelArtifact:
     """Build a validated artifact from a completed model-selection result."""
 
@@ -73,6 +79,7 @@ def build_weight_forecast_model_artifact(
     artifact = WeightForecastModelArtifact(
         format_version=WEIGHT_FORECAST_ARTIFACT_FORMAT_VERSION,
         created_at=artifact_created_at.astimezone(UTC),
+        training_contract=training_contract,
         model_kind=selection_result.selected_model_kind,
         model=selection_result.selected_model,
         preprocessor=preprocessor,
@@ -156,6 +163,10 @@ def validate_weight_forecast_model_artifact(
     if model_feature_count != len(artifact.output_feature_names):
         raise ValueError("artifact model feature count must match output_feature_names")
 
+    contract = getattr(artifact, "training_contract", None)
+    if contract is not None:
+        validate_weight_forecast_training_contract(contract)
+
     _validate_metrics("train_metrics", artifact.train_metrics)
     _validate_metrics("validation_metrics", artifact.validation_metrics)
     _validate_metrics("test_metrics", artifact.test_metrics)
@@ -238,6 +249,10 @@ def load_weight_forecast_model_artifact(
     if not isinstance(artifact, WeightForecastModelArtifact):
         raise TypeError("loaded object must be a WeightForecastModelArtifact")
 
+    # Frozen slotted dataclasses saved before this optional field have a shorter
+    # pickle state. Normalize only absence; do not invent provenance or horizons.
+    if not hasattr(artifact, "training_contract"):
+        object.__setattr__(artifact, "training_contract", None)
     validate_weight_forecast_model_artifact(artifact)
 
     return artifact

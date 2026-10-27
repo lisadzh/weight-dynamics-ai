@@ -22,6 +22,8 @@ from weight_dynamics.modeling import (
     WeightForecastModelArtifact,
     build_weight_forecast_model_matrix,
     explain_weight_forecast,
+    require_weight_forecast_training_contract,
+    validate_weight_forecast_horizon,
 )
 from weight_dynamics.repositories import (
     DailyHealthRecordRepository,
@@ -36,7 +38,11 @@ def utc_now() -> datetime:
 
 
 class WeightForecastHistoryRequiredError(Exception):
-    """Raised when a forecast cannot be built without weight history."""
+    """Raised when observed weight days do not meet the model requirement."""
+
+    def __init__(self, minimum_weight_days: int = 1) -> None:
+        self.minimum_weight_days = minimum_weight_days
+        super().__init__("Insufficient observed weight days.")
 
 
 class WeightForecastUnavailableError(Exception):
@@ -88,6 +94,9 @@ class WeightForecastService:
                 "Forecast horizon must be greater than zero.",
             )
 
+        contract = require_weight_forecast_training_contract(self._artifact)
+        validate_weight_forecast_horizon(contract, horizon_days)
+
         timezone = ZoneInfo(timezone_name)
         current_time = self._clock()
         feature_date = current_time.astimezone(timezone).date()
@@ -99,8 +108,9 @@ class WeightForecastService:
             measured_before=measured_before,
         )
 
-        if not measurements:
-            raise WeightForecastHistoryRequiredError
+        observed_days = {item.measured_at.astimezone(timezone).date() for item in measurements}
+        if len(observed_days) < contract.minimum_weight_days:
+            raise WeightForecastHistoryRequiredError(contract.minimum_weight_days)
 
         health_records = self._health_records.list_all_for_user(
             user_id,

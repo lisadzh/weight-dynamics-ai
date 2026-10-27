@@ -19,6 +19,7 @@ from weight_dynamics.modeling.preprocessing import (
     PREPROCESSED_WEIGHT_FORECAST_FEATURE_NAMES,
     transform_weight_forecast_matrix,
 )
+from weight_dynamics.modeling.training_contract import validate_weight_forecast_horizon
 
 DEFAULT_WEIGHT_FORECAST_EXPLANATION_TOP_N = 10
 
@@ -71,6 +72,10 @@ def explain_weight_forecast(
         raise TypeError("matrix must be a WeightForecastModelMatrix")
 
     validate_weight_forecast_model_artifact(artifact)
+    contract = getattr(artifact, "training_contract", None)
+    if contract is not None:
+        for sample in matrix.samples:
+            validate_weight_forecast_horizon(contract, sample.horizon_days)
     _validate_top_n(top_n)
 
     if matrix.feature_names != artifact.input_feature_names:

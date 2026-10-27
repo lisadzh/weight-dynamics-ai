@@ -16,6 +16,7 @@ from weight_dynamics.modeling.artifact import (
 from weight_dynamics.modeling.model_matrix import WeightForecastModelMatrix
 from weight_dynamics.modeling.model_selection import WeightForecastModelKind
 from weight_dynamics.modeling.preprocessing import transform_weight_forecast_matrix
+from weight_dynamics.modeling.training_contract import validate_weight_forecast_horizon
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,6 +50,10 @@ def predict_weight_forecast(
         raise TypeError("matrix must be a WeightForecastModelMatrix")
 
     validate_weight_forecast_model_artifact(artifact)
+    contract = getattr(artifact, "training_contract", None)
+    if contract is not None:
+        for sample in matrix.samples:
+            validate_weight_forecast_horizon(contract, sample.horizon_days)
 
     if matrix.feature_names != artifact.input_feature_names:
         raise ValueError("matrix feature_names must match the artifact input feature schema")

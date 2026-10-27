@@ -1,6 +1,8 @@
 """Build a synthetic model artifact for local API demonstrations."""
 
 import argparse
+import hashlib
+import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -15,6 +17,7 @@ from weight_dynamics.data_preparation import (
 )
 from weight_dynamics.modeling import (
     RandomForestConfiguration,
+    WeightForecastTrainingContract,
     build_weight_forecast_model_artifact,
     build_weight_forecast_model_matrix,
     load_weight_forecast_model_artifact,
@@ -37,7 +40,7 @@ def main() -> None:
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path("artifacts/demo_weight_forecast.joblib"),
+        default=Path("artifacts/demo_weight_forecast_contract_v1.joblib"),
     )
     args = parser.parse_args()
 
@@ -107,7 +110,22 @@ def main() -> None:
         baselines,
         random_forest,
     )
-    artifact = build_weight_forecast_model_artifact(selection)
+    source_payload = json.dumps(
+        [
+            {"measured_at": item.measured_at.isoformat(), "weight_kg": str(item.weight_kg)}
+            for item in observations
+        ],
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    contract = WeightForecastTrainingContract(
+        source_kind="synthetic",
+        source_name="synthetic_weight_history_v1",
+        source_sha256=hashlib.sha256(source_payload).hexdigest(),
+        supported_horizon_days=(HORIZON_DAYS,),
+        minimum_weight_days=1,
+    )
+    artifact = build_weight_forecast_model_artifact(selection, training_contract=contract)
     saved_path = save_weight_forecast_model_artifact(
         artifact,
         args.output,
@@ -118,6 +136,8 @@ def main() -> None:
     print(f"Training horizon: {HORIZON_DAYS} days")
     print(f"Artifact: {saved_path.resolve()}")
     print(f"Selected model: {loaded.model_kind.value}")
+    print(f"Declared horizons: {loaded.training_contract.supported_horizon_days}")
+    print(f"Source: {loaded.training_contract.source_name}")
     print(f"Input features: {len(loaded.input_feature_names)}")
     print(f"Output features: {len(loaded.output_feature_names)}")
     print("Saved artifact loaded and validated successfully.")

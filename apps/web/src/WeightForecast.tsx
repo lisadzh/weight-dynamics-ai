@@ -6,7 +6,17 @@ type FeatureImpact = {
   absolute_impact_kg: number;
 };
 
+type ModelContract = {
+  contract_version: 1;
+  source_kind: "synthetic" | "research";
+  source_name: string;
+  supported_horizon_days: number[];
+  minimum_weight_days: number;
+  explanation_method: "zero_ablation_transformed";
+};
+
 type Forecast = {
+  model_contract: ModelContract;
   model_kind: string;
   feature_date: string;
   target_date: string;
@@ -55,6 +65,18 @@ function formatImpact(value: number) {
     maximumFractionDigits: 3,
     signDisplay: "exceptZero",
   });
+}
+
+async function readErrorCode(response: Response): Promise<string | null> {
+  const payload: unknown = await response.json().catch(() => null);
+  if (typeof payload !== "object" || payload === null || !("detail" in payload)) {
+    return null;
+  }
+  const detail = payload.detail;
+  if (typeof detail !== "object" || detail === null || !("code" in detail)) {
+    return null;
+  }
+  return typeof detail.code === "string" ? detail.code : null;
 }
 
 export default function WeightForecast({ token, onSessionExpired }: Props) {
@@ -107,12 +129,20 @@ export default function WeightForecast({ token, onSessionExpired }: Props) {
       }
 
       if (response.status === 422) {
+        const code = await readErrorCode(response);
+        if (code === "unsupported_forecast_horizon") {
+          throw new Error("Обрана модель не підтримує горизонт цього прогнозу.");
+        }
         throw new Error(
           "Недостатньо даних для прогнозу. Додайте вимірювання ваги та спробуйте ще раз.",
         );
       }
 
       if (response.status === 503) {
+        const code = await readErrorCode(response);
+        if (code === "forecast_contract_missing") {
+          throw new Error("Відомості про модель недоступні. Прогноз тимчасово вимкнено.");
+        }
         throw new Error(
           "Модель прогнозування зараз недоступна. Спробуйте пізніше.",
         );
@@ -123,6 +153,15 @@ export default function WeightForecast({ token, onSessionExpired }: Props) {
       }
 
       const data: Forecast = await response.json();
+      if (
+        !data.model_contract ||
+        data.model_contract.contract_version !== 1 ||
+        !["synthetic", "research"].includes(data.model_contract.source_kind) ||
+        !Array.isArray(data.model_contract.supported_horizon_days) ||
+        !data.model_contract.supported_horizon_days.includes(data.horizon_days)
+      ) {
+        throw new Error("Не вдалося перевірити відомості про модель. Спробуйте пізніше.");
+      }
 
       if (mounted.current) {
         setForecast(data);
@@ -167,8 +206,11 @@ export default function WeightForecast({ token, onSessionExpired }: Props) {
       </p>
 
       <p className="demo-notice">
-        Демонстраційна модель навчена на штучних даних. Її результат демонструє
-        роботу системи; точність на реальних даних ще не підтверджена.
+        {forecast
+          ? forecast.model_contract.source_kind === "synthetic"
+            ? "Демонстраційна модель навчена на штучних даних. Результат показує роботу системи; точність на реальних даних не підтверджена."
+            : "Дослідницька модель. Точність для нових користувачів потребує окремої перевірки."
+          : "Після розрахунку буде показано джерело моделі. Демонстраційні та дослідницькі результати мають різні обмеження."}
       </p>
 
       <button
@@ -212,11 +254,12 @@ export default function WeightForecast({ token, onSessionExpired }: Props) {
             </p>
           </div>
 
-          <h3>Що вплинуло на результат</h3>
+          <h3>Пояснення розрахунку</h3>
           <p className="time-hint">
-            Показано {forecast.feature_impacts.length} найсильніших внесків.
-            Плюс підвищує прогноз відносно опорного значення моделі, мінус —
-            знижує. Це пояснення розрахунку, а не доказ причин зміни ваги.
+            Показано {forecast.feature_impacts.length} найбільших змін прогнозу
+            при заміні однієї ознаки опорним значенням. Плюс означає вищий
+            прогноз із поточним значенням ознаки, мінус — нижчий. Це перевірка
+            чутливості моделі, а не доказ причин зміни ваги.
           </p>
 
           <ul className="impact-list">
@@ -267,6 +310,19 @@ export default function WeightForecast({ token, onSessionExpired }: Props) {
               відрізнятися від цього відхилення.
             </p>
             <p>Модель: {forecast.model_kind}.</p>
+            <p>
+              Дані для навчання:{" "}
+              {forecast.model_contract.source_kind === "synthetic"
+                ? "штучні (демонстрація)"
+                : "дослідницькі"}.
+              {" "}Доступні горизонти (днів):{" "}
+              {forecast.model_contract.supported_horizon_days.join(", ")}.
+            </p>
+            <p>
+              Метод пояснення: почергова заміна перетворених ознак нулем.
+              Для нелінійної моделі ці зміни не обов’язково складаються у
+              відхилення від опорної ваги.
+            </p>
           </details>
         </div>
       )}

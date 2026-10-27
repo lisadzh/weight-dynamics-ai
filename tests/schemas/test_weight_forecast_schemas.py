@@ -15,6 +15,15 @@ def make_response_payload() -> dict[str, object]:
     """Build one valid forecast response payload."""
 
     return {
+        "model_contract": {
+            "contract_version": 1,
+            "source_kind": "synthetic",
+            "source_name": "schema_test_fixture",
+            "supported_horizon_days": [7],
+            "minimum_weight_days": 1,
+            "feature_schema": "application_daily_v1",
+            "target_definition": "absolute_weight_kg",
+        },
         "artifact_format_version": 1,
         "model_kind": WeightForecastModelKind.RIDGE,
         "explanation_top_n": 10,
@@ -159,5 +168,24 @@ def test_response_rejects_extra_fields() -> None:
     payload = make_response_payload()
     payload["internal_model"] = "not-public"
 
+    with pytest.raises(ValidationError):
+        WeightForecastResponse.model_validate(payload)
+
+
+@pytest.mark.parametrize("horizons", [[], [0], [366], [7, 7], [14, 7], [True]])
+def test_response_rejects_invalid_contract_horizons(horizons):
+    payload = make_response_payload()
+    payload["model_contract"]["supported_horizon_days"] = horizons
+    with pytest.raises(ValidationError):
+        WeightForecastResponse.model_validate(payload)
+
+
+def test_response_requires_contract_and_matching_horizon():
+    payload = make_response_payload()
+    payload.pop("model_contract")
+    with pytest.raises(ValidationError):
+        WeightForecastResponse.model_validate(payload)
+    payload = make_response_payload()
+    payload["model_contract"]["supported_horizon_days"] = [14]
     with pytest.raises(ValidationError):
         WeightForecastResponse.model_validate(payload)

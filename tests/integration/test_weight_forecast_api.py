@@ -1,5 +1,6 @@
 from collections.abc import Generator
 from datetime import date, timedelta
+from types import SimpleNamespace
 from typing import cast
 from uuid import UUID
 
@@ -14,6 +15,7 @@ from weight_dynamics.modeling import (
     WeightForecastModelArtifact,
     WeightForecastModelKind,
     WeightForecastPredictionExplanation,
+    WeightForecastTrainingContract,
 )
 from weight_dynamics.services import (
     WeightForecastService,
@@ -36,7 +38,14 @@ def configured_artifact() -> Generator[
 
     artifact = cast(
         WeightForecastModelArtifact,
-        object(),
+        SimpleNamespace(
+            training_contract=WeightForecastTrainingContract(
+                source_kind="synthetic",
+                source_name="api_test_fixture",
+                source_sha256="a" * 64,
+                supported_horizon_days=(1, 2, 7, 14),
+            )
+        ),
     )
     app.dependency_overrides[get_weight_forecast_artifact] = lambda: artifact
 
@@ -214,6 +223,16 @@ def test_forecast_endpoint_returns_safe_explained_prediction(
     response_data = response.json()
 
     assert response_data == {
+        "model_contract": {
+            "contract_version": 1,
+            "source_kind": "synthetic",
+            "source_name": "api_test_fixture",
+            "supported_horizon_days": [1, 2, 7, 14],
+            "minimum_weight_days": 1,
+            "feature_schema": "application_daily_v1",
+            "target_definition": "absolute_weight_kg",
+            "explanation_method": "zero_ablation_transformed",
+        },
         "artifact_format_version": 1,
         "model_kind": "ridge",
         "explanation_top_n": 2,
