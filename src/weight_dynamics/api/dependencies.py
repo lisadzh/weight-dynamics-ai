@@ -18,7 +18,12 @@ from weight_dynamics.modeling import (
     WeightForecastModelArtifact,
     load_weight_forecast_model_artifact,
 )
+from weight_dynamics.modeling.research_artifact import (
+    ResearchForecastArtifact,
+    load_research_artifact,
+)
 from weight_dynamics.repositories import UserRepository
+from weight_dynamics.services.research_weight_forecast import validate_serving_research_model
 
 logger = logging.getLogger(__name__)
 
@@ -111,4 +116,28 @@ WeightForecastArtifact = Annotated[
 CurrentUser = Annotated[
     User,
     Depends(get_current_user),
+]
+
+
+@lru_cache(maxsize=1)
+def _load_configured_research_artifact(path: Path) -> ResearchForecastArtifact:
+    artifact = load_research_artifact(path)
+    validate_serving_research_model(artifact)
+    return artifact
+
+
+def get_research_weight_forecast_artifact() -> ResearchForecastArtifact:
+    path = settings.research_model_artifact_path
+    if path is None:
+        raise HTTPException(status_code=503, detail={"code": "research_model_not_configured"})
+    try:
+        return _load_configured_research_artifact(path)
+    except Exception as exc:
+        logger.exception("Failed to load the configured research forecast artifact.")
+        raise HTTPException(status_code=503, detail={"code": "research_model_unavailable"}) from exc
+
+
+ResearchWeightForecastArtifact = Annotated[
+    ResearchForecastArtifact,
+    Depends(get_research_weight_forecast_artifact),
 ]

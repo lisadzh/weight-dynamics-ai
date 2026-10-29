@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import ResearchWeightForecast from "./ResearchWeightForecast";
+import "./ResearchWeightForecast.css";
 
 type FeatureImpact = {
   feature_name: string;
@@ -79,7 +81,7 @@ async function readErrorCode(response: Response): Promise<string | null> {
   return typeof detail.code === "string" ? detail.code : null;
 }
 
-export default function WeightForecast({ token, onSessionExpired }: Props) {
+function DemoWeightForecast({ token, onSessionExpired }: Props) {
   const [forecast, setForecast] = useState<Forecast | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -327,5 +329,32 @@ export default function WeightForecast({ token, onSessionExpired }: Props) {
         </div>
       )}
     </section>
+  );
+}
+
+export default function WeightForecast(props: Props) {
+  const [mode, setMode] = useState<"research" | "demo">("research");
+
+  return (
+    <>
+      <div className="forecast-model-choice">
+        <label htmlFor="forecast-model-choice">Модель прогнозу</label>
+        <select
+          id="forecast-model-choice"
+          value={mode}
+          onChange={(event) =>
+            setMode(event.target.value === "demo" ? "demo" : "research")
+          }
+        >
+          <option value="research">Дослідницька · PMData · історія ваги</option>
+          <option value="demo">Демонстраційна · штучні дані</option>
+        </select>
+      </div>
+      {mode === "research" ? (
+        <ResearchWeightForecast {...props} />
+      ) : (
+        <DemoWeightForecast {...props} />
+      )}
+    </>
   );
 }

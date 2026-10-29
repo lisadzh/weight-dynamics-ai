@@ -3,7 +3,14 @@ from fastapi import APIRouter, HTTPException, status
 from weight_dynamics.api.dependencies import (
     CurrentUser,
     DatabaseSession,
+    ResearchWeightForecastArtifact,
     WeightForecastArtifact,
+)
+from weight_dynamics.data_preparation.application_research_weight import (
+    ResearchWeightSnapshotUnavailableError,
+)
+from weight_dynamics.data_preparation.research_weight_features import (
+    ResearchWeightHistoryRequiredError,
 )
 from weight_dynamics.db.models import User
 from weight_dynamics.modeling import (
@@ -17,12 +24,14 @@ from weight_dynamics.schemas import (
     WeightForecastRequest,
     WeightForecastResponse,
 )
+from weight_dynamics.schemas.research_weight_forecast import ResearchWeightForecastResponse
 from weight_dynamics.schemas.weight_forecast import WeightForecastContractResponse
 from weight_dynamics.services import (
     WeightForecastHistoryRequiredError,
     WeightForecastService,
     WeightForecastUnavailableError,
 )
+from weight_dynamics.services.research_weight_forecast import ResearchWeightForecastService
 
 router = APIRouter(
     prefix="/weight-forecasts",
@@ -135,3 +144,54 @@ def create_weight_forecast(
             for impact in explanation.feature_impacts
         ],
     )
+
+
+@router.post(
+    "/research",
+    response_model=ResearchWeightForecastResponse,
+    summary="Create a research W forecast and Persistence comparison",
+    responses={
+        409: {"description": "A measurement changed during snapshot preparation; retry."},
+        422: {"description": "Unsupported horizon or insufficient/recent weight history."},
+        503: {"description": "Research model is not configured, unsupported or unavailable."},
+    },
+)
+def create_research_weight_forecast(
+    request: WeightForecastRequest,
+    current_user: CurrentUser,
+    session: DatabaseSession,
+    artifact: ResearchWeightForecastArtifact,
+) -> ResearchWeightForecastResponse:
+    try:
+        return ResearchWeightForecastService(session, artifact).forecast(
+            current_user.id,
+            horizon_days=request.horizon_days,
+            timezone_name=_timezone_name_for_user(current_user),
+            explanation_top_n=request.explanation_top_n,
+        )
+    except UnsupportedWeightForecastHorizonError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "unsupported_forecast_horizon",
+                "supported_horizon_days": list(exc.supported_horizon_days),
+            },
+        ) from exc
+    except ResearchWeightHistoryRequiredError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "research_weight_history_required",
+                "minimum_weight_days": 5,
+                "weight_window_days": 14,
+                "maximum_weight_age_days": 7,
+            },
+        ) from exc
+    except ResearchWeightSnapshotUnavailableError as exc:
+        raise HTTPException(
+            status_code=409, detail={"code": "research_snapshot_changed_retry"}
+        ) from exc
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(
+            status_code=503, detail={"code": "research_forecast_unavailable"}
+        ) from exc
