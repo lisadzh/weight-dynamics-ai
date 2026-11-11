@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     )
     model_artifact_path: Path | None = None
     research_model_artifact_path: Path | None = None
+    research_activity_model_artifact_path: Path | None = None
     jwt_secret_key: SecretStr = SecretStr(
         "replace-me-with-a-random-secret-at-least-32-characters-long"
     )
