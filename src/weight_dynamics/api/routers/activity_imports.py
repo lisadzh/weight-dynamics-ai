@@ -6,16 +6,21 @@ from typing import Annotated, Literal
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile, status
 from pydantic import AwareDatetime, BaseModel, ConfigDict
 
 from weight_dynamics.api.dependencies import CurrentUser, DatabaseSession
 from weight_dynamics.data_preparation.activity_csv import read_activity_csv
+from weight_dynamics.schemas.research_activity_preview import (
+    ResearchActivityPreviewResponse,
+    ResearchActivityValues,
+)
 from weight_dynamics.services.activity_import import (
     ActivityDateConflictError,
     ActivityImportInvalidError,
     ActivityImportService,
 )
+from weight_dynamics.services.research_activity_preview import ResearchActivityPreviewService
 
 router = APIRouter(prefix="/activity-imports", tags=["Activity Imports"])
 MAX_ACTIVITY_UPLOAD_BYTES = 2 * 1024 * 1024
@@ -77,6 +82,55 @@ def upload_activity_csv(
             status_code=409, detail="An activity date is already imported."
         ) from exc
     return ActivityImportResponse.model_validate(batch)
+
+
+@router.get("/features/preview", response_model=ResearchActivityPreviewResponse)
+def preview_activity_features(
+    current_user: CurrentUser,
+    session: DatabaseSession,
+    source_name: Annotated[str, Query(min_length=1, max_length=120)],
+    timezone_name: Annotated[str, Query(min_length=1, max_length=64)],
+    source_kind: Literal["wearable_export", "synthetic_demo"] = "wearable_export",
+    lag_days: Annotated[int, Query(ge=1, le=2)] = 1,
+) -> ResearchActivityPreviewResponse:
+    """Preview the signed-in user's source-specific features without predicting weight."""
+    if not source_name.strip():
+        raise HTTPException(status_code=422, detail="Activity source name is required.")
+    try:
+        ZoneInfo(timezone_name)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail="Invalid source timezone.") from exc
+
+    cutoff = datetime.now(UTC)
+    try:
+        result = ResearchActivityPreviewService(session).preview(
+            current_user.id,
+            cutoff=cutoff,
+            timezone_name=timezone_name,
+            source_kind=source_kind,
+            source_name=source_name,
+            lag_days=lag_days,
+        )
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(
+            status_code=503, detail="Stored activity cannot be used for this preview."
+        ) from exc
+    values = result.numeric_values()
+    return ResearchActivityPreviewResponse(
+        cutoff=result.cutoff,
+        timezone_name=result.timezone_name,
+        source_kind=result.source_kind,
+        source_name=result.source_name,
+        lag_days=result.features.lag_days,
+        window_start=result.window_start,
+        window_end=result.window_end,
+        used_import_ids=list(result.used_import_ids),
+        observed_calendar_days=result.observed_calendar_days,
+        has_complete_means=all(
+            value is not None for name, value in values.items() if "_mean_" in name
+        ),
+        features=ResearchActivityValues.model_validate(values),
+    )
 
 
 @router.get("/{import_id}", response_model=ActivityImportResponse)
