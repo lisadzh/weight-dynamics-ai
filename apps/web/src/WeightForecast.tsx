@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import ResearchWeightForecast from "./ResearchWeightForecast";
+import ResearchActivityForecast from "./ResearchActivityForecast";
 import "./ResearchWeightForecast.css";
 
 type FeatureImpact = {
@@ -30,6 +31,7 @@ type Forecast = {
 };
 
 type Props = {
+  timezoneName?: string;
   token: string;
   onSessionExpired: () => void;
 };
@@ -333,7 +335,7 @@ function DemoWeightForecast({ token, onSessionExpired }: Props) {
 }
 
 export default function WeightForecast(props: Props) {
-  const [mode, setMode] = useState<"research" | "demo">("research");
+  const [mode, setMode] = useState<"research" | "activity" | "demo">("research");
 
   return (
     <>
@@ -343,14 +345,21 @@ export default function WeightForecast(props: Props) {
           id="forecast-model-choice"
           value={mode}
           onChange={(event) =>
-            setMode(event.target.value === "demo" ? "demo" : "research")
+            setMode(event.target.value === "activity" ? "activity"
+              : event.target.value === "demo" ? "demo" : "research")
           }
         >
           <option value="research">Дослідницька · PMData · історія ваги</option>
+          <option value="activity">Дослідницька · PMData · вага й активність</option>
           <option value="demo">Демонстраційна · штучні дані</option>
         </select>
       </div>
-      {mode === "research" ? (
+      {mode === "activity" ? (
+        <ResearchActivityForecast
+          key={`${props.token}:${props.timezoneName ?? "UTC"}`}
+          token={props.token} timezoneName={props.timezoneName ?? "UTC"}
+          onSessionExpired={props.onSessionExpired} />
+      ) : mode === "research" ? (
         <ResearchWeightForecast {...props} />
       ) : (
         <DemoWeightForecast {...props} />

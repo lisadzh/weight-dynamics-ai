@@ -241,6 +241,7 @@ export default function App() {
               <WeightForecast
                 key={`${session.user.id}:${forecastRevision}`}
                 token={session.token}
+                timezoneName={session.user.profile?.timezone ?? "UTC"}
                 onSessionExpired={handleSessionExpired}
               />
             </div>
