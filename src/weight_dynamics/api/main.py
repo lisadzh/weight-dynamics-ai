@@ -10,6 +10,9 @@ from weight_dynamics.api.routers import (
     weight_forecasts_router,
     weight_measurements_router,
 )
+from weight_dynamics.api.routers.activity_imports import (
+    router as activity_imports_router,
+)
 from weight_dynamics.core.config import get_settings
 
 
@@ -89,6 +92,9 @@ app.include_router(
     weight_forecasts_router,
     prefix=settings.api_v1_prefix,
 )
+
+
+app.include_router(activity_imports_router, prefix=settings.api_v1_prefix)
 
 
 @app.get(
