@@ -10,6 +10,8 @@ import RegisterForm from "./RegisterForm";
 import ProfileEditor from "./ProfileEditor";
 import DashboardNavigation from "./DashboardNavigation";
 import type { DashboardSection } from "./DashboardNavigation";
+import SupportCard from "./SupportCard";
+import type { SupportActivitySource } from "./supportData";
 
 export default function App() {
   const [email, setEmail] = useState("");
@@ -30,6 +32,21 @@ export default function App() {
   const [registering, setRegistering] = useState(false);
   const [registrationNotice, setRegistrationNotice] = useState("");
   const [activeSection, setActiveSection] = useState<DashboardSection>("weight");
+
+  const [supportSource, setSupportSource] = useState<SupportActivitySource | null>(null);
+  const handleActivityContext = useCallback((source: SupportActivitySource | null) => {
+    setSupportSource((previous) => previous?.source_name === source?.source_name
+      && previous?.source_kind === source?.source_kind ? previous : source);
+  }, []);
+  const invalidateForecast = useCallback(() => {
+    setSupportSource(null);
+    setForecastRevision((value) => value + 1);
+  }, []);
+
+  const navigateFromSupport = useCallback((section: DashboardSection) => {
+    setActiveSection(section);
+    window.requestAnimationFrame(() => document.getElementById(`dashboard-panel-${section}`)?.focus());
+  }, []);
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -86,6 +103,7 @@ export default function App() {
 
       const user: User = await userResponse.json();
 
+      setSupportSource(null);
       startSession({ token: tokenData.access_token, user });
       setActiveSection("weight");
       setPassword("");
@@ -109,6 +127,7 @@ export default function App() {
   }
 
   function handleLogout() {
+    setSupportSource(null);
     endSession();
     setActiveSection("weight");
     setPassword("");
@@ -118,6 +137,7 @@ export default function App() {
   }
 
   const handleSessionExpired = useCallback(() => {
+    setSupportSource(null);
     endSession();
     setActiveSection("weight");
     setPassword("");
@@ -184,6 +204,12 @@ export default function App() {
 
             <DashboardNavigation selected={activeSection} onSelect={setActiveSection} />
 
+            <SupportCard
+              key={`${session.user.id}:${session.token}:${forecastRevision}:${session.user.profile?.timezone ?? "UTC"}:${supportSource?.source_kind ?? ""}:${supportSource?.source_name ?? ""}`}
+              token={session.token} source={supportSource}
+              onSessionExpired={handleSessionExpired} onNavigate={navigateFromSupport}
+            />
+
             <div id="dashboard-panel-profile" className="dashboard-panel" role="tabpanel"
               aria-labelledby="dashboard-tab-profile" hidden={activeSection !== "profile"} tabIndex={0}>
               <div className="dashboard-account">
@@ -207,7 +233,7 @@ export default function App() {
                 onSessionExpired={handleSessionExpired}
                 onProfileSaved={(profile) => {
                   updateProfile(session.user.id, profile);
-                  setForecastRevision((value) => value + 1);
+                  invalidateForecast();
                 }}
               />
             </div>
@@ -217,9 +243,7 @@ export default function App() {
               <WeightHistory
                 token={session.token}
                 onSessionExpired={handleSessionExpired}
-                onMeasurementSaved={() =>
-                  setForecastRevision((value) => value + 1)
-                }
+                onMeasurementSaved={invalidateForecast}
               />
             </div>
 
@@ -230,9 +254,7 @@ export default function App() {
                 token={session.token}
                 timezone={session.user.profile?.timezone ?? "UTC"}
                 onSessionExpired={handleSessionExpired}
-                onRecordSaved={() =>
-                  setForecastRevision((value) => value + 1)
-                }
+                onRecordSaved={invalidateForecast}
               />
             </div>
 
@@ -241,6 +263,7 @@ export default function App() {
               <WeightForecast
                 key={`${session.user.id}:${forecastRevision}`}
                 token={session.token}
+                onActivityContext={handleActivityContext}
                 timezoneName={session.user.profile?.timezone ?? "UTC"}
                 onSessionExpired={handleSessionExpired}
               />

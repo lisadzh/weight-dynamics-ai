@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from hashlib import sha256
 from math import isfinite
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from weight_dynamics.data_preparation import (
 from weight_dynamics.db.models import User, WeightMeasurement
 from weight_dynamics.modeling import (
     RandomForestConfiguration,
+    WeightForecastTrainingContract,
     build_weight_forecast_model_artifact,
     build_weight_forecast_model_matrix,
     load_weight_forecast_model_artifact,
@@ -129,7 +131,20 @@ def test_stored_history_produces_forecast_with_persisted_model(
         baselines,
         random_forest,
     )
-    artifact = build_weight_forecast_model_artifact(selection)
+    # These rows are generated above; declare their actual synthetic source.
+    source_bytes = "\n".join(
+        f"{row.measured_at.isoformat()},{row.weight_kg}" for row in observations
+    ).encode("utf-8")
+    training_contract = WeightForecastTrainingContract(
+        source_kind="synthetic",
+        source_name="integration_synthetic_weight_history_v1",
+        source_sha256=sha256(source_bytes).hexdigest(),
+        supported_horizon_days=(HORIZON_DAYS,),
+    )
+    artifact = build_weight_forecast_model_artifact(
+        selection,
+        training_contract=training_contract,
+    )
 
     artifact_path = save_weight_forecast_model_artifact(
         artifact,
@@ -164,6 +179,8 @@ def test_stored_history_produces_forecast_with_persisted_model(
 
     assert artifact_path.is_file()
     assert loaded_artifact is not artifact
+    assert artifact.training_contract == training_contract
+    assert loaded_artifact.training_contract == training_contract
     assert loaded_result == original_result
     assert loaded_result.model_kind is selection.selected_model_kind
     assert loaded_result.artifact_format_version == artifact.format_version

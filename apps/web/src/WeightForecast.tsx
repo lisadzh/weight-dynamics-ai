@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import ResearchWeightForecast from "./ResearchWeightForecast";
 import ResearchActivityForecast from "./ResearchActivityForecast";
+import type { SupportActivitySource } from "./supportData";
 import "./ResearchWeightForecast.css";
 
 type FeatureImpact = {
@@ -31,6 +32,7 @@ type Forecast = {
 };
 
 type Props = {
+  onActivityContext?: (source: SupportActivitySource | null) => void;
   timezoneName?: string;
   token: string;
   onSessionExpired: () => void;
@@ -344,10 +346,11 @@ export default function WeightForecast(props: Props) {
         <select
           id="forecast-model-choice"
           value={mode}
-          onChange={(event) =>
+          onChange={(event) => {
+            props.onActivityContext?.(null);
             setMode(event.target.value === "activity" ? "activity"
-              : event.target.value === "demo" ? "demo" : "research")
-          }
+              : event.target.value === "demo" ? "demo" : "research");
+          }}
         >
           <option value="research">Дослідницька · PMData · історія ваги</option>
           <option value="activity">Дослідницька · PMData · вага й активність</option>
@@ -357,6 +360,7 @@ export default function WeightForecast(props: Props) {
       {mode === "activity" ? (
         <ResearchActivityForecast
           key={`${props.token}:${props.timezoneName ?? "UTC"}`}
+          onActivityContext={props.onActivityContext}
           token={props.token} timezoneName={props.timezoneName ?? "UTC"}
           onSessionExpired={props.onSessionExpired} />
       ) : mode === "research" ? (

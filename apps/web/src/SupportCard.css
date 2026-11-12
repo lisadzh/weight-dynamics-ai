@@ -1,0 +1,29 @@
+.support-panel { margin: 20px 0 28px; padding: 22px 24px; border: 1px solid #cfe2d9; border-radius: 20px; background: linear-gradient(115deg, #f0f7f2, #fafcf9); color: #173e35; }
+.support-topline, .support-tip-heading, .support-invitation { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.support-label { color: #426a5a; font-size: .69rem; letter-spacing: .12em; font-weight: 750; }
+.support-status { font-size: .72rem; color: #426a5a; white-space: nowrap; }
+.support-panel h2 { margin: 14px 0 8px; font-size: 1.22rem; line-height: 1.35; }
+.support-panel p { font-size: .9rem; line-height: 1.65; margin: 8px 0 14px; }
+.support-invitation > div { max-width: 620px; }
+.support-panel button { margin-top: 0; width: auto; flex-shrink: 0; }
+.support-panel button.support-hide { background: transparent; border: 0; color: #466d60; padding: 8px; font-size: .8rem; text-decoration: underline; text-underline-offset: 3px; }
+.support-panel button:focus-visible, .support-panel summary:focus-visible, .support-panel a:focus-visible { outline: 3px solid #498d73; outline-offset: 4px; }
+.support-panel .support-cta { background: #fff; }
+.support-why, .support-settings { margin-top: 16px; font-size: .81rem; }
+.support-panel summary { cursor: pointer; font-weight: 650; color: #285e4d; padding: 4px 0; }
+.support-why ul { padding-left: 20px; line-height: 1.6; }
+.support-why li + li { margin-top: 8px; }
+.support-panel a { color: #265c49; overflow-wrap: anywhere; }
+.support-settings { border-top: 1px solid #d7e4da; padding-top: 12px; }
+.support-panel .support-muted, .support-panel .support-footnote { color: #557067; }
+.support-panel .support-footnote { font-size: .75rem; margin-bottom: 0; }
+.support-panel .support-small-title { font-size: 1rem; }
+.support-setting-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 650px) {
+  .support-panel { padding: 18px; border-radius: 16px; }
+  .support-invitation { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .support-tip-heading { align-items: flex-start; gap: 6px; }
+  .support-tip-heading h2 { font-size: 1.1rem; }
+  .support-tip-heading button { margin-top: 10px; }
+  .support-setting-actions { flex-direction: column; align-items: flex-start; }
+}

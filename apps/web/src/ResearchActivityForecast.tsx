@@ -9,12 +9,13 @@ import type {
   ActivityForecast, ActivityImport, ActivityPreview, SourceKind, SourceSelection,
 } from "./activityForecastData";
 import "./ResearchActivityForecast.css";
+import type { SupportActivitySource } from "./supportData";
 
-type Props = { token: string; timezoneName: string; onSessionExpired: () => void };
+type Props = { token: string; timezoneName: string; onSessionExpired: () => void; onActivityContext?: (source: SupportActivitySource | null) => void };
 type Action = "import" | "preview" | "forecast";
 const MAX_BYTES = 2 * 1024 * 1024;
 
-export default function ResearchActivityForecast({ token, timezoneName, onSessionExpired }: Props) {
+export default function ResearchActivityForecast({ token, timezoneName, onSessionExpired, onActivityContext }: Props) {
   const id = useId();
   const [sourceKind, setSourceKind] = useState<SourceKind>("wearable_export");
   const [sourceName, setSourceName] = useState("");
@@ -47,6 +48,7 @@ export default function ResearchActivityForecast({ token, timezoneName, onSessio
     ? ACTIVITY_METRICS.filter(({ key }) => categoryValues(displayed.features, key).mean !== null).length : 0;
 
   function invalidate() {
+    onActivityContext?.(null);
     request.current?.abort();
     request.current = null;
     setBusy(null); setError(""); setHint("");
@@ -66,6 +68,7 @@ export default function ResearchActivityForecast({ token, timezoneName, onSessio
     if (request.current) return;
     const controller = new AbortController();
     request.current = controller;
+    onActivityContext?.(null);
     setBusy(action); setError(""); setHint("");
     if (action !== "forecast") setPreview(null);
     setForecast(null);
@@ -161,6 +164,7 @@ export default function ResearchActivityForecast({ token, timezoneName, onSessio
           throw new Error("Не вдалося перевірити відповідь для цього джерела. Оновіть дані ще раз.");
         }
         setPreview(data);
+        if (expected.timezone === timezoneName) onActivityContext?.({ source_name: expected.name, source_kind: expected.kind });
       });
   }
 
@@ -175,6 +179,7 @@ export default function ResearchActivityForecast({ token, timezoneName, onSessio
         throw new Error("Відповідь моделі не відповідає очікуваному прогнозу WA на 7 днів.");
       }
       setForecast(data);
+      onActivityContext?.({ source_name: expected.name, source_kind: expected.kind });
     });
   }
 
