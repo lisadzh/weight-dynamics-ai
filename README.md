@@ -1,59 +1,39 @@
-# Weight Dynamics AI
+<img src="apps/web/src/assets/field-notes.png" alt="Ілюстрація з екрана входу: ваги, записник і квіти" width="270" align="right">
 
-**Information System for Forecasting Body Weight Dynamics Based on Machine Learning and Explainable Artificial Intelligence**
+# Weight Dynamics
 
-**Тема магистерской диссертации:**  
+Вебзастосунок для ведення історії ваги й дослідження семиденного прогнозу.
+
+Спочатку користувач додає вимірювання й бачить, як змінювалася вага. Потім може розрахувати прогноз на конкретну дату через сім днів і порівняти його з простим орієнтиром: «вага залишиться такою, як в останній день із вимірюваннями».
+
+[Запустити локально](docs/quick-start.md) · [Сценарій показу](docs/thesis-demo-setup.md) · [Дослідницькі матеріали](docs/README.md)
+
+**Магістерська робота Єлизавети Джиоєвої**  
 «Інформаційна система прогнозування динаміки маси тіла на основі машинного навчання та пояснюваного штучного інтелекту»
 
-## Project status
+<br clear="right">
 
-Stage 1 — project initialization, dataset audit, and formalization of the forecasting task.
+## Що можна спробувати
 
-## Purpose
+| Розділ | Що в ньому |
+| --- | --- |
+| **Огляд та історія ваги** | Додавання вимірювань, графік за останні два тижні та перегляд попередніх записів. |
+| **Щоденник** | Записи про сон, рух і харчування. Вони залишаються у щоденнику й не підміняють вхідні дані прогнозу. |
+| **Прогноз** | Розрахунок за історією ваги або з окремими даними активності. Результат показано поруч із базовим прогнозом. |
+| **Адміністрування** | Окремий вхід для керування обліковими записами, вимірюваннями та імпортом активності. |
 
-Weight Dynamics AI is a research-oriented information system for analyzing a user's body-weight history, forecasting body-weight dynamics for the next 7–14 days, explaining predictions, detecting plateaus or unfavorable trends, and generating personalized recommendations.
+Після запуску можна [створити п’ять вигаданих профілів](docs/demo-accounts.md): у кожному є місяць записів і нотатки українською. Це дані для показу інтерфейсу.
 
-The project combines a modern web application with a reproducible machine-learning research pipeline.
+## Як перевіряли прогноз
 
-## Planned capabilities
+Моделі досліджували на наборі PMData. **W** використовує історію ваги, **WA** додає категорії активності з пристрою. Обидві оцінки порівнювали з **Persistence** – прогнозом без зміни останньої доступної денної ваги.
 
-- user data import and validation;
-- storage of body-weight and lifestyle history;
-- preprocessing and feature engineering;
-- temporal machine-learning validation;
-- training and comparison of multiple forecasting models;
-- hyperparameter optimization;
-- selection and storage of the best model;
-- body-weight forecasting for 7–14 days;
-- global and local SHAP explanations;
-- visualization of factors affecting predictions;
-- plateau and unfavorable-dynamics detection;
-- personalized recommendations and warnings;
-- interactive user dashboard;
-- experimental model-comparison module;
-- exportable metrics, tables, and charts for the dissertation.
+У проведених експериментах моделі не показали стійкої переваги над Persistence. Для прогнозу за вагою застосунок окремо показує, як змінюється оцінка, якщо замінити один показник медіаною з навчальних даних. Це спосіб перевірити чутливість розрахунку, а не встановити причини зміни ваги.
 
-## Research principles
+Див. [часові порівняння](docs/pmdata-rolling-experiment.md), [перевірку на інших учасниках](docs/pmdata-participant-transfer.md) та [аналіз активності](docs/pmdata-activity-robustness.md).
 
-- prevention of data leakage;
-- validation that respects the temporal order of observations;
-- reproducible experiments;
-- transparent comparison of baseline and advanced models;
-- use of MAE, RMSE, R², and additional relevant metrics;
-- separation of model training from production inference;
-- explainability of model predictions.
+## Як влаштований проєкт
 
-## Planned technology stack
+Інтерфейс написано на React і TypeScript, API – на FastAPI, записи зберігаються у PostgreSQL. [Код інтерфейсу](apps/web/src), [API та обробка даних](src/weight_dynamics), [скрипти експериментів](scripts) і [тести](tests) зберігаються окремо.
 
-- **Frontend:** React, TypeScript, Vite
-- **Backend:** Python, FastAPI
-- **Database:** PostgreSQL
-- **Machine Learning:** pandas, scikit-learn, SHAP
-- **Visualization:** interactive web charts
-- **Infrastructure:** Docker and Docker Compose
-- **API documentation:** OpenAPI and Swagger UI
-- **Testing:** pytest and frontend testing tools
-
-## Disclaimer
-
-This system is a research and educational prototype. It does not provide medical diagnoses and must not be treated as a substitute for professional medical advice.
+Вебзастосунок запускається локально; публічного сервера в цього репозиторію немає. Файли навчених моделей, вихідні дані й локальні налаштування не входять до репозиторію. Це дослідницький прототип, який не замінює медичної консультації.

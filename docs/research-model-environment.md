@@ -42,7 +42,3 @@ Remove-Item Env:WEIGHT_AI_RESEARCH_ACTIVITY_MODEL_ARTIFACT_PATH -ErrorAction Sil
 
 Expected declaration: W WA 7 1. This checks loading, not prediction accuracy.
 The previous demo model setting is unchanged.
-
-This step also includes the isolated support_rules_v1 policy and its evidence
-protocol. It does not add support cards to the interface, persist preferences,
-send notifications or collect student responses yet.
