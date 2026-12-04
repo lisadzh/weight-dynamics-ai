@@ -27,3 +27,19 @@
   .support-tip-heading button { margin-top: 10px; }
   .support-setting-actions { flex-direction: column; align-items: flex-start; }
 }
+
+/* The visible message is measured separately from expandable explanations. */
+.support-panel, .support-message { min-width: 0; overflow-wrap: anywhere; }
+.support-topline { flex-wrap: wrap; gap: 8px 16px; }
+.support-tip-heading h2 { min-width: 0; }
+.support-panel button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.support-panel summary { min-height: 44px; display: list-item; align-content: center; }
+.support-panel button.support-hide { min-height: 44px; }
+@media (max-width: 650px) {
+  .support-panel button { min-height: 44px; flex-shrink: 1; }
+  .support-setting-actions { align-items: stretch; }
+  .support-setting-actions button { width: 100%; }
+  .support-tip-heading { flex-wrap: wrap; }
+  .support-tip-heading h2 { flex: 1 1 160px; }
+  .support-tip-heading button { margin-top: 0; }
+}

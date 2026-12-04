@@ -20,3 +20,8 @@
 @media (prefers-reduced-motion: reduce) {
   .dashboard-tab { transition: none; }
 }
+
+@media (max-width: 620px) {
+  .dashboard-panel,
+  .dashboard-card :is(input, select, textarea, summary, button) { scroll-margin-top: 150px; }
+}

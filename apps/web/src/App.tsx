@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import "./App.css";
 import WeightHistory from "./WeightHistory";
@@ -12,8 +12,24 @@ import DashboardNavigation from "./DashboardNavigation";
 import type { DashboardSection } from "./DashboardNavigation";
 import SupportCard from "./SupportCard";
 import type { SupportActivitySource } from "./supportData";
+import SupportLibrary from "./SupportLibrary";
+import Brand from "./Brand";
+import Icon from "./Icon";
+import Overview from "./Overview";
+import ScienceGuide from "./ScienceGuide";
+import editorial from "./assets/field-notes.png";
 
+const headings: Record<DashboardSection, [string, string]> = {
+  overview: ["YOUR PERSONAL JOURNAL", "Ваш огляд"],
+  weight: ["YOUR WEIGHT STORY", "Історія ваги"],
+  daily: ["LIFE, NOT JUST NUMBERS", "Ваш щоденник"],
+  forecast: ["A LOOK AHEAD", "Погляд уперед"],
+  profile: ["YOUR SPACE, YOUR PACE", "Ваш профіль"],
+  science: ["THE SCIENCE BEHIND", "Як це працює"],
+};
 export default function App() {
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const libraryButton = useRef<HTMLButtonElement>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const {
@@ -31,7 +47,7 @@ export default function App() {
   const [forecastRevision, setForecastRevision] = useState(0);
   const [registering, setRegistering] = useState(false);
   const [registrationNotice, setRegistrationNotice] = useState("");
-  const [activeSection, setActiveSection] = useState<DashboardSection>("weight");
+  const [activeSection, setActiveSection] = useState<DashboardSection>("overview");
 
   const [supportSource, setSupportSource] = useState<SupportActivitySource | null>(null);
   const handleActivityContext = useCallback((source: SupportActivitySource | null) => {
@@ -45,8 +61,10 @@ export default function App() {
 
   const navigateFromSupport = useCallback((section: DashboardSection) => {
     setActiveSection(section);
-    window.requestAnimationFrame(() => document.getElementById(`dashboard-panel-${section}`)?.focus());
+    window.requestAnimationFrame(() => { document.getElementById(`dashboard-panel-${section}`)?.focus({ preventScroll: true }); window.scrollTo({ top: 0, behavior: "instant" }); });
   }, []);
+
+  const [publicInfo, setPublicInfo] = useState(false);
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -105,7 +123,7 @@ export default function App() {
 
       setSupportSource(null);
       startSession({ token: tokenData.access_token, user });
-      setActiveSection("weight");
+      setActiveSection("overview");
       setPassword("");
       setRegistrationNotice("");
     } catch (caught: unknown) {
@@ -128,8 +146,9 @@ export default function App() {
 
   function handleLogout() {
     setSupportSource(null);
+    setLibraryOpen(false);
     endSession();
-    setActiveSection("weight");
+    setActiveSection("overview");
     setPassword("");
     setError("");
     setRegistering(false);
@@ -138,220 +157,73 @@ export default function App() {
 
   const handleSessionExpired = useCallback(() => {
     setSupportSource(null);
+    setLibraryOpen(false);
     endSession();
-    setActiveSection("weight");
+    setActiveSection("overview");
     setPassword("");
     setError("Сесія завершилася. Увійдіть знову.");
   }, [endSession]);
 
-  return (
-    <main className={session ? "page dashboard-page" : "page"}>
-      <header className="brand">
-        <span className="brand-mark" aria-hidden="true">
-          W
-        </span>
-        <span>Weight Dynamics AI</span>
-      </header>
+  const profile = session?.user.profile;
+  const supportKey = `${session?.user.id}:${session?.token}:${forecastRevision}:${profile?.timezone ?? "UTC"}:${supportSource?.source_kind ?? ""}:${supportSource?.source_name ?? ""}`;
+  return <main className={session && !restoring && !restoreError ? "page dashboard-page" : `page auth-page${registering ? " auth-register" : ""}`}>
+    {session && !restoring && !restoreError ? <>
+      <aside className="app-sidebar">
+        <Brand compact />
 
-      <section
-        className={session ? "card dashboard-card" : "card"}
-        aria-labelledby="screen-title"
-      >
-        {restoring || restoreError ? (
-          <>
-            <p className="eyebrow">ОСОБИСТИЙ КАБІНЕТ</p>
-            <h1 id="screen-title">
-              {restoring ? "Відновлюємо вхід" : "Перевіримо з’єднання"}
-            </h1>
-
-            {restoring ? (
-              <p className="intro" role="status">
-                Перевіряємо вашу сесію…
-              </p>
-            ) : (
-              <>
-                <p className="error" role="alert">
-                  {restoreError}
-                </p>
-                <button
-                  className="restore-retry"
-                  type="button"
-                  onClick={retryRestore}
-                >
-                  Спробувати ще раз
-                </button>
-                <button
-                  className="secondary"
-                  type="button"
-                  onClick={handleLogout}
-                >
-                  Повернутися до входу
-                </button>
-              </>
-            )}
-          </>
-        ) : session ? (
-          <>
-            <p className="eyebrow">ОСОБИСТИЙ КАБІНЕТ</p>
-            <h1 id="screen-title">
-              Вітаємо
-              {session.user.profile?.display_name
-                ? `, ${session.user.profile.display_name}`
-                : ""}
-              !
-            </h1>
-            <p className="intro">Переглядайте вимірювання, додавайте показники та формуйте прогноз.</p>
-
-            <DashboardNavigation selected={activeSection} onSelect={setActiveSection} />
-
-            <SupportCard
-              key={`${session.user.id}:${session.token}:${forecastRevision}:${session.user.profile?.timezone ?? "UTC"}:${supportSource?.source_kind ?? ""}:${supportSource?.source_name ?? ""}`}
-              token={session.token} source={supportSource}
-              onSessionExpired={handleSessionExpired} onNavigate={navigateFromSupport}
-            />
-
-            <div id="dashboard-panel-profile" className="dashboard-panel" role="tabpanel"
-              aria-labelledby="dashboard-tab-profile" hidden={activeSection !== "profile"} tabIndex={0}>
-              <div className="dashboard-account">
-                <h2 className="dashboard-account-title">Мій профіль</h2>
-                <dl className="account">
-                  <div>
-                    <dt>Електронна пошта</dt>
-                    <dd>{session.user.email}</dd>
-                  </div>
-                  <div>
-                    <dt>Часовий пояс</dt>
-                    <dd>{session.user.profile?.timezone ?? "Не вказано"}</dd>
-                  </div>
-                </dl>
-              </div>
-
-              <ProfileEditor
-                key={session.user.id}
-                token={session.token}
-                profile={session.user.profile}
-                onSessionExpired={handleSessionExpired}
-                onProfileSaved={(profile) => {
-                  updateProfile(session.user.id, profile);
-                  invalidateForecast();
-                }}
-              />
-            </div>
-
-            <div id="dashboard-panel-weight" className="dashboard-panel" role="tabpanel"
-              aria-labelledby="dashboard-tab-weight" hidden={activeSection !== "weight"} tabIndex={0}>
-              <WeightHistory
-                token={session.token}
-                onSessionExpired={handleSessionExpired}
-                onMeasurementSaved={invalidateForecast}
-              />
-            </div>
-
-            <div id="dashboard-panel-daily" className="dashboard-panel" role="tabpanel"
-              aria-labelledby="dashboard-tab-daily" hidden={activeSection !== "daily"} tabIndex={0}>
-              <DailyHealthRecords
-                key={session.user.id}
-                token={session.token}
-                timezone={session.user.profile?.timezone ?? "UTC"}
-                onSessionExpired={handleSessionExpired}
-                onRecordSaved={invalidateForecast}
-              />
-            </div>
-
-            <div id="dashboard-panel-forecast" className="dashboard-panel" role="tabpanel"
-              aria-labelledby="dashboard-tab-forecast" hidden={activeSection !== "forecast"} tabIndex={0}>
-              <WeightForecast
-                key={`${session.user.id}:${forecastRevision}`}
-                token={session.token}
-                onActivityContext={handleActivityContext}
-                timezoneName={session.user.profile?.timezone ?? "UTC"}
-                onSessionExpired={handleSessionExpired}
-              />
-            </div>
-
-            <div className="dashboard-footer">
-              <button type="button" className="secondary compact" onClick={handleLogout}>Вийти</button>
-            </div>
-          </>
-        ) : registering ? (
-          <RegisterForm
-            onRegistered={(registeredEmail) => {
-              setEmail(registeredEmail);
-              setPassword("");
-              setError("");
-              setRegistering(false);
-              setRegistrationNotice("Обліковий запис створено. Увійдіть зі своєю поштою та паролем.");
-              window.requestAnimationFrame(() => document.getElementById("password")?.focus({ preventScroll: true }));
-            }}
-            onCancel={() => {
-              setRegistering(false);
-              setPassword("");
-              setError("");
-              window.requestAnimationFrame(() => document.getElementById("screen-title")?.focus({ preventScroll: true }));
-            }}
-          />
-        ) : (
-          <>
-            <p className="eyebrow">ВАША ДИНАМІКА. БІЛЬШЕ РОЗУМІННЯ.</p>
-            <h1 id="screen-title" className="auth-screen-title" tabIndex={-1}>Увійдіть до свого кабінету</h1>
-            <p className="intro">
-              Історія ваги та пояснення прогнозів — в одному місці.
-            </p>
-
-            {registrationNotice && (
-              <p className="success auth-registration-notice" role="status">{registrationNotice}</p>
-            )}
-
-            <form onSubmit={handleLogin} aria-busy={busy}>
-              <label htmlFor="email">Електронна пошта</label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="username"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                disabled={busy}
-                required
-              />
-
-              <label htmlFor="password">Пароль</label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                disabled={busy}
-                required
-              />
-
-              {(error || (!registrationNotice && sessionNotice)) && (
-                <p className="error" role="alert">
-                  {error || sessionNotice}
-                </p>
-              )}
-
-              <button type="submit" disabled={busy}>
-                {busy ? "Входимо…" : "Увійти"}
-              </button>
-            </form>
-            <div className="auth-switch">
-              <p>Ще не маєте облікового запису?</p>
-              <button type="button" className="secondary" disabled={busy}
-                onClick={() => {
-                  setPassword(""); setError(""); setRegistrationNotice(""); setRegistering(true);
-                }}>
-                Створити обліковий запис
-              </button>
-            </div>
-          </>
-        )}
-      </section>
-
-      <footer>Дослідницький прототип · Не є медичною консультацією</footer>
-    </main>
-  );
+        <DashboardNavigation selected={activeSection} onSelect={(section) => { setActiveSection(section); window.scrollTo({ top: 0, behavior: "instant" }); }} />
+        <button ref={libraryButton} type="button" className="sidebar-library" onClick={() => setLibraryOpen(true)}><Icon name="sprout" />Картки підтримки</button>
+        <div className="sidebar-bottom"><span className="sidebar-edition">PERSONAL OBSERVATIONS / 01</span>
+          <button className="sidebar-logout" type="button" onClick={handleLogout}><Icon name="logout" />Вийти з кабінету</button>
+        </div>
+      </aside>
+      {libraryOpen && <SupportLibrary onClose={() => { setLibraryOpen(false); window.requestAnimationFrame(() => libraryButton.current?.focus({ preventScroll: true })); }} />}
+      <div className="workspace" data-section={activeSection}>
+        <header className="workspace-topbar"><span>Власний темп. Більше розуміння.</span><button type="button" className="account-link" onClick={() => navigateFromSupport("profile")}><span className="account-avatar">{(profile?.display_name || session.user.email).slice(0, 1).toUpperCase()}</span>{profile?.display_name || "Мій профіль"}</button></header>
+        <div className="workspace-content">
+          <header className="workspace-heading"><div><p className="eyebrow">{headings[activeSection][0]}</p><h1 id="screen-title" tabIndex={-1}>{headings[activeSection][1]}</h1>
+            <p className="workspace-lead">{activeSection === "overview" ? `Вітаємо${profile?.display_name ? ", " + profile.display_name : ""}. Тут починається ваша історія.` : activeSection === "weight" ? "Додавайте фактичні вимірювання та повертайтеся до своїх записів." : activeSection === "daily" ? "Харчування, рух і відпочинок - у зручному особистому щоденнику." : activeSection === "forecast" ? "Оцінка на наступні 7 днів, дані розрахунку та зрозуміле пояснення." : activeSection === "profile" ? "Ім’я, часовий пояс і налаштування підтримки." : "Від звичайного запису до прогнозу з поясненням."}</p>
+          </div>{activeSection === "overview" && <button type="button" onClick={() => { setActiveSection("weight"); window.requestAnimationFrame(() => document.getElementById("weight")?.focus()); }}><Icon name="plus" />Додати вагу</button>}</header>
+          <div id="dashboard-panel-overview" className="dashboard-panel" role="tabpanel" aria-labelledby="dashboard-tab-overview" hidden={activeSection !== "overview"} tabIndex={0}>
+            {activeSection === "overview" && <Overview key={`${session.user.id}:${forecastRevision}`} token={session.token} timezone={profile?.timezone ?? "UTC"} onSessionExpired={handleSessionExpired} onNavigate={navigateFromSupport} />}
+            {activeSection === "overview" && <SupportCard key={supportKey + ":overview"} token={session.token} source={supportSource} placement="overview" onSessionExpired={handleSessionExpired} onNavigate={navigateFromSupport} />}
+          </div>
+          <div id="dashboard-panel-weight" className="dashboard-panel" role="tabpanel" aria-labelledby="dashboard-tab-weight" hidden={activeSection !== "weight"} tabIndex={0}>
+            <WeightHistory key={session.user.id} token={session.token} onSessionExpired={handleSessionExpired} onMeasurementSaved={invalidateForecast} />
+          </div>
+          <div id="dashboard-panel-daily" className="dashboard-panel" role="tabpanel" aria-labelledby="dashboard-tab-daily" hidden={activeSection !== "daily"} tabIndex={0}>
+            <DailyHealthRecords key={session.user.id} token={session.token} timezone={profile?.timezone ?? "UTC"} onSessionExpired={handleSessionExpired} onRecordSaved={invalidateForecast} />
+          </div>
+          <div id="dashboard-panel-forecast" className="dashboard-panel" role="tabpanel" aria-labelledby="dashboard-tab-forecast" hidden={activeSection !== "forecast"} tabIndex={0}>
+            <WeightForecast key={`${session.user.id}:${forecastRevision}`} token={session.token} timezoneName={profile?.timezone ?? "UTC"} onSessionExpired={handleSessionExpired} onActivityContext={handleActivityContext} />
+          </div>
+          <div id="dashboard-panel-profile" className="dashboard-panel" role="tabpanel" aria-labelledby="dashboard-tab-profile" hidden={activeSection !== "profile"} tabIndex={0}>
+            <div className="profile-identity"><span className="identity-initial">{(profile?.display_name || session.user.email).slice(0, 1).toUpperCase()}</span><div><h2>{profile?.display_name || "Ваш обліковий запис"}</h2><p>{session.user.email}</p></div><span className="profile-zone">{profile?.timezone ?? "UTC"}</span></div>
+            <ProfileEditor key={session.user.id} token={session.token} profile={profile ?? null} onSessionExpired={handleSessionExpired} onProfileSaved={(updated) => { updateProfile(session.user.id, updated); invalidateForecast(); }} />
+            <p className="profile-use-note"><Icon name="science" />Профіль допомагає організувати ваші записи. Підключені W та WA використовують історію ваги й, для WA, імпортовані категорії активності. <button type="button" className="text-button" onClick={() => navigateFromSupport("science")}>Докладніше</button></p>
+            {activeSection === "profile" && <SupportCard key={supportKey + ":profile"} token={session.token} source={supportSource} placement="settings" onSessionExpired={handleSessionExpired} onNavigate={navigateFromSupport} />}
+          </div>
+          <div id="dashboard-panel-science" className="dashboard-panel" role="tabpanel" aria-labelledby="dashboard-tab-science" hidden={activeSection !== "science"} tabIndex={0}><ScienceGuide /></div>
+          <footer className="workspace-footer"><span>WEIGHT DYNAMICS</span><span>Дослідницький прототип · Не є медичною консультацією</span></footer>
+        </div>
+      </div>
+    </> : <>
+      <header className="auth-masthead"><Brand /><button type="button" className="text-button" disabled={busy || registering} onClick={() => setPublicInfo((value) => !value)}>{publicInfo ? "Повернутися до входу" : "Як це працює"}<Icon name="arrow" /></button></header>
+      {publicInfo ? <section className="public-guide"><h1>Як це працює</h1><ScienceGuide /></section> : <div className="auth-layout">
+        <aside className="auth-story"><span className="eyebrow">PERSONAL DATA. HUMAN PERSPECTIVE.</span><h2>Every body.<br /><em>Its own story.</em></h2><p>Знайомтеся зі своєю динамікою - через записи, зрозумілі графіки та пояснення прогнозів.</p><div className="auth-art"><img src={editorial} alt="" /><span className="art-caption">OBSERVE · UNDERSTAND · CONTINUE</span></div></aside>
+        <section className="auth-form-card" aria-labelledby="screen-title">
+          {restoring || restoreError ? <><p className="eyebrow">ВАШ ОСОБИСТИЙ ПРОСТІР</p><h1 id="screen-title">{restoring ? "Повертаємо вас до кабінету…" : "Перевіримо з’єднання"}</h1>{restoring ? <p role="status">Відновлюємо сесію.</p> : <><p className="error" role="alert">{restoreError}</p><button type="button" onClick={retryRestore}>Спробувати ще раз</button><button type="button" className="text-button" onClick={handleLogout}>Повернутися до входу</button></>}</> : registering ? <RegisterForm onRegistered={(registeredEmail) => { setEmail(registeredEmail); setPassword(""); setError(""); setRegistering(false); setRegistrationNotice("Обліковий запис створено. Увійдіть зі своєю поштою та паролем."); window.requestAnimationFrame(() => document.getElementById("password")?.focus({ preventScroll: true })); }} onCancel={() => { setRegistering(false); setPassword(""); setError(""); window.requestAnimationFrame(() => document.getElementById("screen-title")?.focus({ preventScroll: true })); }} /> : <>
+            <p className="eyebrow">ПРИЄМНО ВАС БАЧИТИ</p><h1 id="screen-title" tabIndex={-1}>Вітаємо знову.</h1><p className="intro">Увійдіть, щоб продовжити свою історію.</p>
+            {registrationNotice && <p className="success" role="status">{registrationNotice}</p>}
+            <form onSubmit={handleLogin} aria-busy={busy}><label htmlFor="email">Електронна пошта</label><input id="email" name="email" type="email" autoComplete="username" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} required />
+              <label htmlFor="password">Пароль</label><input id="password" name="password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} required />
+              {(error || (!registrationNotice && sessionNotice)) && <p className="error" role="alert">{error || sessionNotice}</p>}
+              <button type="submit" disabled={busy}>{busy ? "Входимо…" : "Увійти до кабінету"}<Icon name="arrow" /></button>
+            </form><div className="auth-switch"><p>Вперше тут?</p><button type="button" className="text-button" disabled={busy} onClick={() => { setPassword(""); setError(""); setRegistrationNotice(""); setRegistering(true); }}>Створити обліковий запис <Icon name="arrow" /></button></div>
+          </>}
+        </section>
+      </div>}
+      <footer className="auth-footer"><span>YOUR PACE. YOUR PERSPECTIVE.</span><span>Дослідницький прототип · Не є медичною консультацією</span></footer>
+    </>}
+  </main>;
 }

@@ -50,6 +50,13 @@ export function validSupportCard(x: unknown): x is SupportCardData {
     && typeof x.offer_token === "string" && x.offer_token.length > 0 && x.offer_token.length <= 4096
     && timestamp(x.expires_at) && Date.parse(x.expires_at) > Date.parse(x.generated_at);
 }
+export function validSupportView(x: unknown): x is {
+  recorded: boolean; already_recorded: boolean; shown_at: string;
+} {
+  return object(x) && typeof x.recorded === "boolean" && typeof x.already_recorded === "boolean"
+    && x.recorded !== x.already_recorded && timestamp(x.shown_at);
+}
+
 export function supportCardURL(source: SupportActivitySource | null) {
   return "/api/v1/support/card" + (source ? "?" + new URLSearchParams(source).toString() : "");
 }

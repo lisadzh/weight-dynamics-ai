@@ -79,7 +79,7 @@ export default function RegisterForm({ onRegistered, onCancel }: Props) {
     } catch (caught: unknown) {
       if (controllerRef.current !== controller) return;
       if (timedOut) {
-        setError("Відповідь не надійшла вчасно. Обліковий запис міг бути створений — спробуйте увійти з цією поштою та паролем.");
+        setError("Відповідь не надійшла вчасно. Обліковий запис міг бути створений - спробуйте увійти з цією поштою та паролем.");
       } else if (caught instanceof TypeError) {
         setError("Не вдалося з’єднатися із сервером. Перевірте з’єднання й спробуйте ще раз.");
       } else {
@@ -94,23 +94,28 @@ export default function RegisterForm({ onRegistered, onCancel }: Props) {
   return <>
     <p className="eyebrow">ПОЧНІТЬ ВЛАСНУ ІСТОРІЮ</p>
     <h1 id="screen-title" className="auth-screen-title" ref={headingRef} tabIndex={-1}>Створіть обліковий запис</h1>
-    <p className="intro">Зберігайте вимірювання та щоденні показники у своєму кабінеті.</p>
+    <p className="intro">Збережіть свою історію ваги. Особистий профіль і підтримку можна налаштувати після входу.</p>
     <form className="register-form" onSubmit={handleRegister} aria-busy={busy}>
+      <div className="register-fields"><div className="register-field">
       <label htmlFor={`${prefix}-name`}>Як до вас звертатися <span className="register-optional">(необов’язково)</span></label>
       <input id={`${prefix}-name`} name="display_name" type="text" autoComplete="nickname" maxLength={100}
         value={displayName} disabled={busy} placeholder="Ваше ім’я" onChange={(event) => setDisplayName(event.target.value)} />
+      </div><div className="register-field">
       <label htmlFor={`${prefix}-email`}>Електронна пошта</label>
       <input id={`${prefix}-email`} name="email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false}
         value={email} disabled={busy} placeholder="you@example.com" required onChange={(event) => setEmail(event.target.value)} />
+      </div><div className="register-field">
       <label htmlFor={`${prefix}-password`}>Пароль</label>
       <input id={`${prefix}-password`} name="password" type={showPassword ? "text" : "password"} autoComplete="new-password"
         value={password} disabled={busy} minLength={12} maxLength={128} required aria-describedby={`${prefix}-password-hint`}
         onChange={(event) => setPassword(event.target.value)} />
       <p className="register-hint" id={`${prefix}-password-hint`}>Від 12 до 128 символів. Пароль не може складатися лише з пробілів.</p>
+      </div><div className="register-field">
       <label htmlFor={`${prefix}-confirmation`}>Повторіть пароль</label>
       <input id={`${prefix}-confirmation`} name="password_confirmation" type={showPassword ? "text" : "password"}
         autoComplete="new-password" value={confirmation} disabled={busy} minLength={12} maxLength={128} required
         onChange={(event) => setConfirmation(event.target.value)} />
+      </div></div>
       <label className="register-show-password" htmlFor={`${prefix}-show`}>
         <input id={`${prefix}-show`} type="checkbox" checked={showPassword} disabled={busy}
           onChange={(event) => setShowPassword(event.target.checked)} />

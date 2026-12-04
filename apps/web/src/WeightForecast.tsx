@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import ResearchWeightForecast from "./ResearchWeightForecast";
 import ResearchActivityForecast from "./ResearchActivityForecast";
+import HelpTip from "./HelpTip";
 import type { SupportActivitySource } from "./supportData";
 import "./ResearchWeightForecast.css";
 
@@ -264,7 +265,7 @@ function DemoWeightForecast({ token, onSessionExpired }: Props) {
           <p className="time-hint">
             Показано {forecast.feature_impacts.length} найбільших змін прогнозу
             при заміні однієї ознаки опорним значенням. Плюс означає вищий
-            прогноз із поточним значенням ознаки, мінус — нижчий. Це перевірка
+            прогноз із поточним значенням ознаки, мінус - нижчий. Це перевірка
             чутливості моделі, а не доказ причин зміни ваги.
           </p>
 
@@ -341,22 +342,7 @@ export default function WeightForecast(props: Props) {
 
   return (
     <>
-      <div className="forecast-model-choice">
-        <label htmlFor="forecast-model-choice">Модель прогнозу</label>
-        <select
-          id="forecast-model-choice"
-          value={mode}
-          onChange={(event) => {
-            props.onActivityContext?.(null);
-            setMode(event.target.value === "activity" ? "activity"
-              : event.target.value === "demo" ? "demo" : "research");
-          }}
-        >
-          <option value="research">Дослідницька · PMData · історія ваги</option>
-          <option value="activity">Дослідницька · PMData · вага й активність</option>
-          <option value="demo">Демонстраційна · штучні дані</option>
-        </select>
-      </div>
+      <div className="forecast-current-source"><strong>{mode === "research" ? "За вашою історією ваги" : mode === "activity" ? "Вага та дані пристрою" : "Демонстраційна модель"}</strong><HelpTip label="Що враховує основний прогноз">Історію вимірювань за 14 днів. Ручний щоденник, вік, стать і зріст не входять до поточної моделі. Додатковий режим із даними пристрою доступний нижче.</HelpTip>{mode !== "research" && <button type="button" className="text-button" onClick={() => { props.onActivityContext?.(null); setMode("research"); }}>Повернутися до історії ваги</button>}</div>
       {mode === "activity" ? (
         <ResearchActivityForecast
           key={`${props.token}:${props.timezoneName ?? "UTC"}`}
@@ -368,6 +354,11 @@ export default function WeightForecast(props: Props) {
       ) : (
         <DemoWeightForecast {...props} />
       )}
+      <details className="forecast-advanced forecast-device"><summary>Додатково: дані пристрою та дослідницькі режими</summary>
+        <p><strong>Необов’язковий режим.</strong> Використовує чотири окремі категорії активності з пристрою. Загальні активні хвилини з ручного щоденника не замінюють ці дані.</p>
+        <button type="button" className="secondary" aria-pressed={mode === "activity"} onClick={() => { props.onActivityContext?.(null); setMode("activity"); }}>Використати дані пристрою</button>
+        <details><summary>Демонстраційна модель на штучних даних</summary><p>Для технічної перевірки системи. Потрібен окремо налаштований демонстраційний артефакт; цей режим не підтверджує точності на реальних даних.</p><button type="button" className="secondary" onClick={() => { props.onActivityContext?.(null); setMode("demo"); }}>Відкрити демонстрацію</button></details>
+      </details>
     </>
   );
 }

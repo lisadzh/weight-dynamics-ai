@@ -1,4 +1,5 @@
 import { useId } from "react";
+import HelpTip from "./HelpTip";
 
 type Measurement = {
   id: string;
@@ -8,6 +9,8 @@ type Measurement = {
 
 type Props = {
   measurements: Measurement[];
+  timezoneName?: string;
+  compact?: boolean;
 };
 
 const WIDTH = 720;
@@ -24,7 +27,7 @@ function formatWeight(value: number) {
   });
 }
 
-export default function WeightChart({ measurements }: Props) {
+export default function WeightChart({ measurements, compact = false, timezoneName = Intl.DateTimeFormat().resolvedOptions().timeZone }: Props) {
   const titleId = useId();
   const descriptionId = useId();
 
@@ -42,7 +45,7 @@ export default function WeightChart({ measurements }: Props) {
   if (points.length === 0) {
     return (
       <section className="weight-chart">
-        <h3>Динаміка ваги</h3>
+        <div className="chart-title-row"><h3>Динаміка ваги</h3><HelpTip label="Як читати графік">Точки показують фактичні вимірювання. Лінія лише з’єднує записи. Вертикальна шкала наближена до їх діапазону; це не прогноз.</HelpTip></div>
         <p className="time-hint">
           Графік з’явиться після додавання вимірювань.
         </p>
@@ -83,11 +86,9 @@ export default function WeightChart({ measurements }: Props) {
 
   return (
     <section className="weight-chart">
-      <h3>Динаміка ваги</h3>
+      <div className="chart-title-row"><h3>Динаміка ваги</h3><HelpTip label="Як читати графік">Точки показують фактичні вимірювання. Лінія лише з’єднує записи. Вертикальна шкала наближена до їх діапазону; це не прогноз.</HelpTip></div>
       <p className="time-hint">
-        Вимірювання на поточній сторінці: {points.length}. Час показано у
-        часовому поясі браузера. Лінія з’єднує записи та не є прогнозом між
-        ними.
+        {points.length} вимірювань · {timezoneName}
       </p>
 
       <div className="chart-scroll">
@@ -99,7 +100,7 @@ export default function WeightChart({ measurements }: Props) {
         >
           <title id={titleId}>Динаміка виміряної ваги</title>
           <desc id={descriptionId}>
-            Горизонтальна вісь — дата й час, вертикальна — вага в кілограмах.
+            Горизонтальна вісь - дата й час, вертикальна - вага в кілограмах.
             Точні записи наведено в таблиці нижче. Діапазон ваги: від{" "}
             {formatWeight(minWeight)} до {formatWeight(maxWeight)} кг.
           </desc>
@@ -157,12 +158,14 @@ export default function WeightChart({ measurements }: Props) {
                       day: "2-digit",
                       month: "2-digit",
                       year: "2-digit",
+                      timeZone: timezoneName,
                     })}
                   </tspan>
                   <tspan x={x(time)} dy={17}>
                     {date.toLocaleTimeString("uk-UA", {
                       hour: "2-digit",
                       minute: "2-digit",
+                      timeZone: timezoneName,
                     })}
                   </tspan>
                 </text>
@@ -183,7 +186,7 @@ export default function WeightChart({ measurements }: Props) {
               className="chart-point"
             >
               <title>
-                {new Date(item.time).toLocaleString("uk-UA")}
+                {new Date(item.time).toLocaleString("uk-UA", { timeZone: timezoneName })}
                 {": "}
                 {formatWeight(item.weight)} кг
               </title>
@@ -192,10 +195,10 @@ export default function WeightChart({ measurements }: Props) {
         </svg>
       </div>
 
-      <p className="time-hint">
+      {!compact && <p className="time-hint">
         Вертикальна шкала наближена до діапазону ваших вимірювань. Точні
-        значення та примітки — у таблиці нижче.
-      </p>
+        значення та примітки - у таблиці нижче.
+      </p>}
     </section>
   );
 }

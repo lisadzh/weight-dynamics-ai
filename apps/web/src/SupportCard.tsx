@@ -1,14 +1,16 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { DashboardSection } from "./DashboardNavigation";
-import { observeSupportView, supportCardURL, validSupportCard, validSupportPreferences } from "./supportData";
+import { observeSupportView, supportCardURL, validSupportCard, validSupportPreferences, validSupportView } from "./supportData";
 import type { SupportActivitySource, SupportCardData } from "./supportData";
 import "./SupportCard.css";
 
+const plainDashes = (text: string) => text.replace(/[—–]/g, "-");
+
 type Props = {
-  token: string; source: SupportActivitySource | null;
+  token: string; source: SupportActivitySource | null; placement?: "overview" | "settings";
   onSessionExpired: () => void; onNavigate: (section: DashboardSection) => void;
 };
-export default function SupportCard({ token, source, onSessionExpired, onNavigate }: Props) {
+export default function SupportCard({ token, source, onSessionExpired, onNavigate, placement = "settings" }: Props) {
   const id = useId();
   const [data, setData] = useState<SupportCardData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -16,7 +18,7 @@ export default function SupportCard({ token, source, onSessionExpired, onNavigat
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
   const [viewNotice, setViewNotice] = useState("");
-  const cardElement = useRef<HTMLDivElement>(null);
+  const messageElement = useRef<HTMLDivElement>(null);
   const request = useRef<AbortController | null>(null);
   const viewRequest = useRef<AbortController | null>(null);
   const mounted = useRef(false);
@@ -58,15 +60,17 @@ export default function SupportCard({ token, source, onSessionExpired, onNavigat
   }
 
   useEffect(() => {
-    const element = cardElement.current;
+    const element = messageElement.current;
     if (!data || data.status !== "available" || !element || busy
       || typeof IntersectionObserver === "undefined") return;
     const offer = data.offer_token;
     const controller = new AbortController();
     viewRequest.current = controller;
     let timeout: number | undefined;
+    let disposed = false;
+    let timedOut = false;
     const cleanup = observeSupportView(element, () => {
-      timeout = window.setTimeout(() => controller.abort(), 15000);
+      timeout = window.setTimeout(() => { timedOut = true; controller.abort(); }, 15000);
       void (async () => {
         try {
           const response = await fetch("/api/v1/support/views", { method: "POST",
@@ -79,15 +83,16 @@ export default function SupportCard({ token, source, onSessionExpired, onNavigat
           }
           if (!response.ok) throw new Error();
           const value: unknown = await response.json();
-          if (typeof value !== "object" || value === null || !("recorded" in value)
-            || !("already_recorded" in value) || (value.recorded !== true && value.already_recorded !== true)) throw new Error();
-          if (mounted.current && !controller.signal.aborted) setViewNotice("Ця підказка залишиться тут до оновлення сторінки. Наступна — не раніше ніж за 24 години.");
+          if (!validSupportView(value)) throw new Error();
+          if (mounted.current && !controller.signal.aborted) setViewNotice("Ця підказка залишиться тут до оновлення сторінки. Наступна - не раніше ніж за 24 години.");
         } catch {
-          if (mounted.current && !controller.signal.aborted) setViewNotice("Не вдалося підтвердити показ. Після оновлення ця підказка може повторитися.");
+          if (!disposed && mounted.current && (!controller.signal.aborted || timedOut)) {
+            setViewNotice("Підтвердження показу не надійшло. Показ міг зберегтися; після оновлення сторінки перевіримо стан.");
+          }
         } finally { if (timeout !== undefined) window.clearTimeout(timeout); }
       })();
     });
-    return () => { cleanup(); controller.abort(); if (timeout !== undefined) window.clearTimeout(timeout); };
+    return () => { disposed = true; cleanup(); controller.abort(); if (timeout !== undefined) window.clearTimeout(timeout); };
   }, [data, busy, token, onSessionExpired]);
 
   async function change(path: string, body: object, method = "POST") {
@@ -118,20 +123,23 @@ export default function SupportCard({ token, source, onSessionExpired, onNavigat
   }
 
   const prefs = data?.preferences;
+  if (placement === "overview" && (loading || data?.status === "cooldown" || data?.status === "hidden")) return null;
   return (
-    <aside className="support-panel" aria-label="Підтримка у вашому темпі" aria-busy={loading || busy}>
+    <aside className={`support-panel support-${placement}`} aria-label="Підтримка у вашому темпі" aria-busy={loading || busy}>
       <div className="support-topline"><span className="support-label">ПІДТРИМКА У ВАШОМУ ТЕМПІ</span>
         {prefs?.enabled && <span className="support-status">Увімкнено</span>}</div>
       {loading ? <p className="support-muted" role="status">Завантажуємо налаштування…</p> : null}
       {error && <div className="support-muted" role="status"><p>{error}</p>
         <button type="button" className="secondary compact" onClick={refresh} disabled={busy}>Оновити стан</button></div>}
-      {!loading && data && !busy && data.status === "available" && data.tip && <div ref={cardElement} className="support-tip">
-        <div className="support-tip-heading"><h2 id={id + "-title"}>{data.tip.title}</h2>
+      {!loading && data && !busy && data.status === "available" && data.tip && <div className="support-tip">
+        <div ref={messageElement} className="support-message">
+        <div className="support-tip-heading"><h2 id={id + "-title"}>{plainDashes(data.tip.title)}</h2>
           <button type="button" className="support-hide" aria-label="Більше не показувати цю підказку"
             onClick={() => void change("hidden-tips", { tip_id: data.tip!.id, revision: data.preferences.revision })}>Сховати</button></div>
-        <p>{data.tip.body}</p>
+        <p>{plainDashes(data.tip.body)}</p>
         <button type="button" className="secondary compact support-cta" onClick={() => onNavigate(data.tip!.action_section)}>{data.tip.action_label}<span aria-hidden="true"> →</span></button>
-        <details className="support-why"><summary>Чому ця підказка</summary><p>{data.tip.why}</p>
+        </div>
+        <details className="support-why"><summary>Чому ця підказка</summary><p>{plainDashes(data.tip.why)}</p>
           <p>Правило враховує доступність записів. Вплив цих повідомлень на мотивацію чи вагу ще не оцінювали.</p>
           <ul>{data.tip.evidence.map((ref) => <li key={ref.id}><a href={ref.url} target="_blank" rel="noopener noreferrer">{ref.title} ({ref.year})</a></li>)}</ul>
           <p>Джерела пояснюють підхід до проєктування; вони не перевіряють ці тексти та інтервал показу.</p>
@@ -139,15 +147,15 @@ export default function SupportCard({ token, source, onSessionExpired, onNavigat
         {viewNotice && <p className="support-footnote">{viewNotice}</p>}
       </div>}
       {!loading && data?.status === "disabled" && <div className="support-invitation">
-        <div><h2 id={id + "-title"}>Трохи підтримки — якщо хочете</h2><p>Короткі підказки за вашими записами. Без оцінок і тиску; можна вимкнути будь-коли.</p></div>
-        <button type="button" className="secondary compact" disabled={busy} onClick={() => void change("preferences", { revision: data.preferences.revision, enabled: true }, "PATCH")}>Увімкнути підказки</button>
+        <div><h2 id={id + "-title"}>Трохи підтримки - якщо хочете</h2><p>Короткі підказки за вашими записами. Без оцінок і тиску; можна вимкнути будь-коли.</p></div>
+        {placement === "settings" ? <button type="button" className="secondary compact" disabled={busy} onClick={() => void change("preferences", { revision: data.preferences.revision, enabled: true }, "PATCH")}>Увімкнути підказки</button> : <button type="button" className="text-button" onClick={() => onNavigate("profile")}>Налаштувати підтримку →</button>}
       </div>}
       {!loading && (data?.status === "cooldown" || data?.status === "hidden") && <div>
         <h2 id={id + "-title"} className="support-small-title">{data.status === "cooldown" ? "Пауза між підказками" : "Цю підказку приховано"}</h2>
         <p className="support-muted">{data.status === "cooldown" ? "Нову підказку перевіримо при наступному завантаженні, щонайменше через 24 години після попереднього показу." : "Іншого повідомлення замість неї не підставляємо. Ви керуєте тим, що бачите."}</p>
       </div>}
-      {prefs && <details className="support-settings"><summary>Налаштування підтримки</summary>
-        <p>Покази підтверджує браузер, коли щонайменше половина картки видима одну секунду. Це не перевірка прочитання.</p>
+      {placement === "settings" && prefs && <details className="support-settings"><summary>Налаштування підтримки</summary>
+        <p>Покази підтверджує браузер, коли щонайменше половина основного повідомлення видима одну секунду. Розкриті пояснення не збільшують цю область. Це не перевірка прочитання.</p>
         <p>Зберігаємо вибір, приховані підказки й останній підтверджений показ для паузи між ними. Відновлення підказок не скасовує паузу.</p>
         <div className="support-setting-actions">
           <button type="button" className="secondary compact" disabled={busy} onClick={() => void change("preferences", { revision: prefs.revision, enabled: !prefs.enabled }, "PATCH")}>{prefs.enabled ? "Вимкнути підказки" : "Увімкнути"}</button>

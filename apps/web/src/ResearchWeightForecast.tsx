@@ -164,10 +164,7 @@ export default function ResearchWeightForecast({ token, onSessionExpired }: Prop
       <p className="eyebrow">ДОСЛІДНИЦЬКА МОДЕЛЬ · PMData</p>
       <h2 id="research-forecast-title">Погляд на тиждень уперед</h2>
       <p className="time-hint">Прогноз за історією ваги та порівняння з припущенням, що остання денна вага не зміниться.</p>
-      <p className="research-model-notice">
-        Модель навчена на даних PMData. Точність для нових користувачів і ручних вимірювань не підтверджена окремим дослідженням.
-        У цьому прогнозі використовуються лише вимірювання ваги; вік, стать і щоденні показники не входять до моделі W.
-      </p>
+      <p className="research-model-notice">Враховуємо тільки історію ваги. Дослідницька оцінка: точність для нових користувачів ще не підтверджена; стійку перевагу над базовим прогнозом не встановлено.</p>
       <button type="button" className="forecast-action" disabled={busy} onClick={calculate}>
         {busy ? "Розраховуємо…" : forecast ? "Перерахувати прогноз" : "Розрахувати на 7 днів"}
       </button>
@@ -178,19 +175,19 @@ export default function ResearchWeightForecast({ token, onSessionExpired }: Prop
         <p className="forecast-date">На {date(forecast.target_date)}</p>
         <div className="research-comparison">
           <div className="forecast-summary">
-            <p className="research-card-label">Дослідницька модель</p>
+            <p className="research-card-label">Прогноз за вашою історією</p>
             <p className="forecast-number">{number(forecast.predicted_weight_kg)}<span> кг</span></p>
             <p className="time-hint">Зміна від останньої денної ваги: {number(forecast.prediction_change_from_latest_kg, true)} кг</p>
           </div>
           <div className="forecast-summary research-baseline">
             <p className="research-card-label">Без зміни останньої ваги</p>
             <p className="forecast-number">{number(forecast.persistence_weight_kg)}<span> кг</span></p>
-            <p className="time-hint">Persistence — базовий прогноз для порівняння, а не додаткова ML-модель.</p>
+            <p className="time-hint">Persistence - базовий прогноз для порівняння, а не додаткова ML-модель.</p>
           </div>
         </div>
         <p className="time-hint">Дата розрахунку: {date(forecast.feature_date)} · Днів із вагою за 14 днів: {forecast.observed_weight_days_14} · Давність останньої ваги: {forecast.latest_weight_age_days} дн.</p>
-        <h3>До чого чутливий прогноз зміни</h3>
-        <p className="time-hint">Кожен показник окремо замінюємо його медіаною з навчальних даних. Плюс означає вищий прогноз зміни з поточним значенням, мінус — нижчий. Це не доказ причин і не перелік змін, які потрібно зробити.</p>
+        <details className="forecast-sensitivity"><summary>Що впливає на відповідь моделі?</summary>
+        <p className="time-hint">Кожен показник окремо замінюємо його медіаною з навчальних даних. Плюс означає вищий прогноз зміни з поточним значенням, мінус - нижчий. Це не доказ причин і не перелік змін, які потрібно зробити.</p>
         <ul className="impact-list">
           {forecast.feature_impacts.map((item) => {
             const width = Math.min(50, Math.abs(item.impact_kg) / maximum * 50);
@@ -202,9 +199,9 @@ export default function ResearchWeightForecast({ token, onSessionExpired }: Prop
                 style={{ width: `${width}%`, left: `${item.impact_kg < 0 ? 50 - width : 50}%` }} /></div>
             </li>;
           })}
-        </ul>
+        </ul></details>
         <details className="forecast-details"><summary>Як читати результат</summary>
-          <p>Прогноз ваги — остання доступна денна вага плюс зміна, розрахована моделлю. Денна вага є середнім доступних вимірювань за цю дату.</p>
+          <p>Прогноз ваги - остання доступна денна вага плюс зміна, розрахована моделлю. Денна вага є середнім доступних вимірювань за цю дату.</p>
           <p>Заміни ознак створюють умовні поєднання показників. Їхні ефекти не зобов’язані складатися в загальну зміну. Це аналіз чутливості, а не SHAP чи медична рекомендація.</p>
           <p>У проведеному дослідженні стійку перевагу ML над Persistence не підтверджено. Порівняння показує різні способи розрахунку, а не гарантію кращої точності.</p>
           <p>Джерело: {forecast.model_contract.source_name} · Модель: {forecast.model_kind === "random_forest" ? "Random Forest" : "Ridge"} · Горизонт: {forecast.horizon_days} днів.</p>

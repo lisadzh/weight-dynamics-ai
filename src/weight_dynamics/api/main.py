@@ -13,6 +13,7 @@ from weight_dynamics.api.routers import (
 from weight_dynamics.api.routers.activity_imports import (
     router as activity_imports_router,
 )
+from weight_dynamics.api.routers.admin import router as admin_router
 from weight_dynamics.api.routers.research_activity_forecasts import (
     router as research_activity_forecasts_router,
 )
@@ -99,6 +100,7 @@ app.include_router(
 
 
 app.include_router(activity_imports_router, prefix=settings.api_v1_prefix)
+app.include_router(admin_router, prefix=settings.api_v1_prefix)
 app.include_router(support_router, prefix=settings.api_v1_prefix)
 app.include_router(research_activity_forecasts_router, prefix=settings.api_v1_prefix)
 

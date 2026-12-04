@@ -86,6 +86,6 @@ def login_user(
         ) from exc
 
     return TokenResponse(
-        access_token=create_access_token(user.id),
+        access_token=create_access_token(user.id, access_token_version=user.access_token_version),
         expires_in=settings.access_token_expire_minutes * 60,
     )

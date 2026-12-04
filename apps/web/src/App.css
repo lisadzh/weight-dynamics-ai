@@ -530,3 +530,9 @@ footer {
     scroll-behavior: auto;
   }
 }
+
+@media (max-width: 640px) {
+  .dashboard-page .dashboard-card :is(input, select, textarea) { font-size: 16px; }
+  .dashboard-card { min-width: 0; }
+  .pagination { flex-wrap: wrap; }
+}

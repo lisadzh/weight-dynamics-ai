@@ -36,6 +36,7 @@ function ProfileForm({ token, profile, onSessionExpired, onProfileSaved, onCance
   const [name, setName] = useState(profile?.display_name ?? "");
   const [birthDate, setBirthDate] = useState(profile?.birth_date ?? "");
   const [height, setHeight] = useState(profile?.height_cm == null ? "" : String(profile.height_cm));
+  const [sex, setSex] = useState<UserProfile["biological_sex"]>(profile?.biological_sex ?? null);
   const [timezone, setTimezone] = useState(profile?.timezone ?? "UTC");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -67,6 +68,7 @@ function ProfileForm({ token, profile, onSessionExpired, onProfileSaved, onCance
     const body: Record<string, string | null> = {};
     if (displayName !== (profile?.display_name ?? null)) body.display_name = displayName;
     if ((birthDate || null) !== (profile?.birth_date ?? null)) body.birth_date = birthDate || null;
+    if (sex !== (profile?.biological_sex ?? null)) body.biological_sex = sex;
     const beforeHeight = profile?.height_cm ?? null;
     const afterHeight = heightValue || null;
     if (beforeHeight === null || afterHeight === null ? beforeHeight !== afterHeight : Number(beforeHeight) !== Number(afterHeight)) {
@@ -103,7 +105,7 @@ function ProfileForm({ token, profile, onSessionExpired, onProfileSaved, onCance
     } catch (caught: unknown) {
       if (controllerRef.current !== controller) return;
       if (timedOut) {
-        setError("Відповідь не надійшла вчасно. Зміни могли зберегтися — перевірте профіль після оновлення сторінки.");
+        setError("Відповідь не надійшла вчасно. Зміни могли зберегтися - перевірте профіль після оновлення сторінки.");
       } else if (caught instanceof TypeError) {
         setError("Не вдалося з’єднатися із сервером. Перевірте з’єднання й спробуйте ще раз.");
       } else {
@@ -125,6 +127,12 @@ function ProfileForm({ token, profile, onSessionExpired, onProfileSaved, onCance
         <label htmlFor={`${prefix}-birth`}>Дата народження</label>
         <input id={`${prefix}-birth`} type="date" min="0001-01-01" max={localToday()} value={birthDate}
           disabled={busy} onChange={(event) => setBirthDate(event.target.value)} />
+      </div>
+      <div className="profile-field">
+        <label htmlFor={`${prefix}-sex`}>Стать у профілі</label>
+        <select id={`${prefix}-sex`} value={sex ?? ""} disabled={busy} onChange={(event) => setSex((event.target.value || null) as UserProfile["biological_sex"])}>
+          <option value="">Не вказано</option><option value="female">Жіноча</option><option value="male">Чоловіча</option><option value="other">Інша</option><option value="prefer_not_to_say">Не хочу вказувати</option>
+        </select>
       </div>
       <div className="profile-field">
         <label htmlFor={`${prefix}-height`}>Зріст, см</label>
@@ -158,20 +166,22 @@ export default function ProfileEditor(props: Props) {
   }
   return <section className="profile-section" aria-labelledby={`${prefix}-title`}>
     <div className="profile-heading">
-      <h2 id={`${prefix}-title`}>Особисті дані</h2>
+      <h2 id={`${prefix}-title`}>Ваші налаштування</h2>
       <button ref={editButton} type="button" className="secondary compact" disabled={editing}
         aria-expanded={editing} aria-controls={`${prefix}-editor`}
         onClick={() => { setSuccess(""); setEditing(true); }}>Редагувати профіль</button>
     </div>
+    <p className="profile-purpose"><strong>Ім’я</strong> використовується у кабінеті, <strong>часовий пояс</strong> визначає календарні дати записів. Дата народження, стать і зріст необов’язкові та не входять до поточних моделей.</p>
     {success && <p className="success" role="status">{success}</p>}
     {editing ? <div id={`${prefix}-editor`}>
       <ProfileForm {...props} onCancel={closeEditor} onProfileSaved={(updated) => {
         props.onProfileSaved(updated);
-        setSuccess("Профіль оновлено. Прогноз можна сформувати знову.");
+        setSuccess("Налаштування профілю збережено.");
         closeEditor();
       }} />
     </div> : <dl className="profile-summary">
       <div><dt>Дата народження</dt><dd>{props.profile?.birth_date ? displayDate(props.profile.birth_date) : "Не вказано"}</dd></div>
+      <div><dt>Стать у профілі</dt><dd>{props.profile?.biological_sex ? ({ female: "Жіноча", male: "Чоловіча", other: "Інша", prefer_not_to_say: "Не хочу вказувати" }[props.profile.biological_sex]) : "Не вказано"}</dd></div>
       <div><dt>Зріст</dt><dd>{props.profile?.height_cm == null ? "Не вказано" : `${new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 2 }).format(Number(props.profile.height_cm))} см`}</dd></div>
     </dl>}
   </section>;

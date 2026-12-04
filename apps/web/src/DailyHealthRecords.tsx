@@ -1,6 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import "./DailyHealthRecords.css";
+import Icon from "./Icon";
+import type { IconName } from "./Icon";
+import ActionSticker from "./ActionSticker";
 
 const fields = [
   { name: "calories_kcal", label: "Енергія, ккал", max: 20000, step: 0.01 },
@@ -11,7 +14,7 @@ const fields = [
   { name: "steps", label: "Кроки", max: 200000, step: 1 },
   { name: "active_minutes", label: "Активність, хв", max: 1440, step: 1 },
   { name: "sleep_minutes", label: "Сон, хв", max: 1440, step: 1 },
-  { name: "stress_level", label: "Стрес, 1–5", max: 5, step: 1 },
+  { name: "stress_level", label: "Стрес, 1-5", max: 5, step: 1 },
 ] as const;
 type FieldName = (typeof fields)[number]["name"];
 type FormValues = Record<FieldName, string>;
@@ -28,6 +31,7 @@ type Props = {
   onSessionExpired: () => void;
   onRecordSaved: () => void;
 };
+const metricIcons: Record<FieldName, IconName> = { calories_kcal: "food", protein_g: "protein", carbohydrates_g: "grain", fat_g: "fat", water_ml: "water", steps: "steps", active_minutes: "forecast", sleep_minutes: "sleep", stress_level: "stress" };
 const pageSize = 5;
 const groups = [
   { title: "Харчування та вода", fields: fields.slice(0, 5) },
@@ -178,7 +182,7 @@ function HealthRecordForm({ token, timezone, onSessionExpired, record, blocked =
         </div>)}
       </div>
     </fieldset>)}
-    <p className="time-hint">Сон і активність — у хвилинах; наприклад, 7 годин 30 хвилин сну = 450 хв. Стрес — ваша оцінка від 1 до 5.</p>
+    <p className="time-hint">Сон і активність - у хвилинах; наприклад, 7 годин 30 хвилин сну = 450 хв. Стрес - ваша оцінка від 1 до 5.</p>
     <label htmlFor={`${prefix}-note`}>Нотатка (необов’язково)</label>
     <textarea id={`${prefix}-note`} value={note} maxLength={500} rows={3} disabled={disabled}
       onChange={(event) => setNote(event.target.value)} />
@@ -298,7 +302,7 @@ function HistoryPage({ token, timezone, dateRange, offset, editingId, deletingId
   if (!data) return <p className="time-hint" role="status">Завантажуємо записи…</p>;
   if (data.total === 0) return <p className="health-empty">{from || to
     ? "За обраний період записів немає. Змініть дати або скиньте фільтр."
-    : "Щоденних записів ще немає. Додайте перший — достатньо одного показника."}</p>;
+    : "Щоденних записів ще немає. Додайте перший - достатньо одного показника."}</p>;
   return <>
     <div className="health-record-list">
       {data.items.map((record) => <article className={`health-record${editingId === record.id ? " health-record-editing" : ""}${deletingId === record.id ? " health-record-deleting" : ""}`} key={record.id}>
@@ -330,12 +334,13 @@ function HistoryPage({ token, timezone, dateRange, offset, editingId, deletingId
             window.requestAnimationFrame(() => actionButtons.current.get(record.id)?.focus({ preventScroll: true }));
           }} /> : <>
           <dl className="health-observations">
-            {fields.map((field) => <div key={field.name}>
-              <dt>{field.label}</dt>
+            {fields.filter((field) => record[field.name] !== null).map((field) => <div className="health-metric" key={field.name}>
+              <dt><Icon name={metricIcons[field.name]} />{field.label}</dt>
               <dd>{record[field.name] === null ? "Не вказано" :
                 new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 2 }).format(Number(record[field.name]))}</dd>
             </div>)}
           </dl>
+          {fields.some((field) => record[field.name] === null) && <details className="health-missing"><summary>Не заповнено: {fields.filter((field) => record[field.name] === null).length} показників</summary><p>{fields.filter((field) => record[field.name] === null).map((field) => field.label).join(" · ")}</p></details>}
           {record.note && <p className="health-note">{record.note}</p>}
         </>}
 
@@ -344,7 +349,7 @@ function HistoryPage({ token, timezone, dateRange, offset, editingId, deletingId
     <nav className="health-pagination" aria-label="Сторінки щоденних записів">
       <button type="button" className="secondary compact" disabled={offset === 0 || editingId !== null || deletingId !== null || saving}
         onClick={() => onPageChange(Math.max(0, offset - pageSize))}>Назад</button>
-      <span>{data.items.length ? offset + 1 : 0}–{Math.min(offset + data.items.length, data.total)} із {data.total}</span>
+      <span>{data.items.length ? offset + 1 : 0}-{Math.min(offset + data.items.length, data.total)} із {data.total}</span>
       <button type="button" className="secondary compact" disabled={offset + pageSize >= data.total || editingId !== null || deletingId !== null || saving}
         onClick={() => onPageChange(offset + pageSize)}>Далі</button>
     </nav>
@@ -385,7 +390,7 @@ export default function DailyHealthRecords({ token, timezone, onSessionExpired, 
   function handleSaved(date: string, edited: boolean, dateChanged = false) {
     setEditingId(null); setDeletingId(null);
     const outsidePeriod = (appliedRange.from && date < appliedRange.from) || (appliedRange.to && date > appliedRange.to);
-    setSuccess(`Запис за ${formatDate(date)} ${edited ? "оновлено" : "збережено"}. Прогноз можна сформувати знову.${outsidePeriod ? " Запис поза обраним періодом — скиньте фільтр, щоб побачити його." : ""}`);
+    setSuccess(`Запис за ${formatDate(date)} ${edited ? "оновлено" : "збережено"}.${outsidePeriod ? " Запис поза обраним періодом - скиньте фільтр, щоб побачити його." : ""}`);
     if (!edited || dateChanged) setOffset(0);
     setRevision((value) => value + 1);
     onRecordSaved();
@@ -395,7 +400,7 @@ export default function DailyHealthRecords({ token, timezone, onSessionExpired, 
     setDeletingId(null);
     setSuccess(alreadyMissing
       ? `Запис за ${formatDate(date)} вже відсутній. Історію буде завантажено знову.`
-      : `Запис за ${formatDate(date)} видалено. Прогноз можна сформувати знову.`);
+      : `Запис за ${formatDate(date)} видалено.`);
     const lastOffset = Math.floor(Math.max(0, remainingTotal - 1) / pageSize) * pageSize;
     setOffset((value) => Math.min(value, lastOffset));
     setRevision((value) => value + 1);
@@ -405,8 +410,9 @@ export default function DailyHealthRecords({ token, timezone, onSessionExpired, 
   return <section className="daily-health" aria-labelledby="daily-health-title">
     <p className="eyebrow">ВАШ ДЕНЬ У ДЕТАЛЯХ</p>
     <h2 id="daily-health-title">Щоденні показники</h2>
-    <p className="time-hint">Харчування, рух та відпочинок допомагають доповнити історію ваги. Вносьте лише відомі значення: порожнє поле означає «не вказано».</p>
+    <p className="time-hint">Необов’язкові записи для власного спостереження. Вони зберігаються у вашому кабінеті, але не змінюють поточний прогноз. Порожні поля можна залишити незаповненими.</p>
     {success && <p className="success" role="status">{success}</p>}
+    {success.startsWith("Запис за ") && (success.includes("збережено") || success.includes("оновлено")) && <ActionSticker key={revision} message="Ваш щоденник доповнено. Продовжуйте у своєму темпі." />}
     <details className="health-form-panel">
       <summary>Додати щоденний запис</summary>
       <HealthRecordForm token={token} timezone={timezone} onSessionExpired={onSessionExpired}
@@ -417,6 +423,7 @@ export default function DailyHealthRecords({ token, timezone, onSessionExpired, 
       <button type="button" className="secondary compact" disabled={editingId !== null || deletingId !== null || saving}
         onClick={() => setRevision((value) => value + 1)}>Оновити</button>
     </div>
+    <details className="health-range"><summary>Фільтр за датою</summary>
     <form className="health-filters" onSubmit={applyFilters} aria-label="Фільтр щоденних записів за датою">
       <p className="health-filter-title">Оберіть період</p>
       <div className="health-filter-fields">
@@ -441,10 +448,10 @@ export default function DailyHealthRecords({ token, timezone, onSessionExpired, 
       </div>
       {pendingFilter && !filterError && <p className="health-filter-pending">Дати змінено. Натисніть «Застосувати», щоб оновити історію.</p>}
       {filtersLocked && <p className="health-filter-pending">Зміна періоду стане доступною після завершення або скасування дії із записом.</p>}
-    </form>
+    </form></details>
     <p className="health-active-period" role="status">
       {appliedRange.from || appliedRange.to
-        ? `Період: ${appliedRange.from ? formatDate(appliedRange.from) : "від початку історії"} — ${appliedRange.to ? formatDate(appliedRange.to) : "без кінцевої дати"}`
+        ? `Період: ${appliedRange.from ? formatDate(appliedRange.from) : "від початку історії"} - ${appliedRange.to ? formatDate(appliedRange.to) : "без кінцевої дати"}`
         : "Період: усі записи"}
     </p>
     <HistoryPage key={`${revision}:${offset}`} token={token} timezone={timezone} dateRange={appliedRange} offset={offset}

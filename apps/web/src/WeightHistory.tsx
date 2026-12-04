@@ -1,6 +1,9 @@
+import ActionSticker from "./ActionSticker";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import WeightChart from "./WeightChart";
+import MeasurementDialog from "./MeasurementDialog";
+import HelpTip from "./HelpTip";
 import WeightMeasurementEditor from "./WeightMeasurementEditor";
 import WeightMeasurementDelete from "./WeightMeasurementDelete";
 type Measurement = {
@@ -52,21 +55,10 @@ export default function WeightHistory({
   const current = result?.key === key ? result : null;
   const loading = current === null;
   const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const actionHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const historyHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const actionButtonRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
-    if (editingMeasurement || deletingMeasurement) {
-      const heading = actionHeadingRef.current;
-      heading?.focus({ preventScroll: true });
-      heading?.scrollIntoView({
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "auto"
-          : "smooth",
-        block: "start",
-      });
-      return;
-    }
+    if (editingMeasurement || deletingMeasurement) return;
     const button = actionButtonRef.current;
     if (!button) return;
     const target = button.isConnected ? button : historyHeadingRef.current;
@@ -221,37 +213,12 @@ export default function WeightHistory({
   }
   return (
     <section className="weight-history" aria-labelledby="weight-title">
+      {success && (success === "Вимірювання збережено." || success === "Вимірювання оновлено.") && <ActionSticker key={revision} message="Ваша історія ваги оновлена. Ще один крок до розуміння своєї динаміки." />}
       <h2 id="weight-title">Історія ваги</h2>
-      <h3 ref={actionHeadingRef} tabIndex={-1} className="action-heading">
-        {editingMeasurement
-          ? "Редагувати вимірювання"
-          : deletingMeasurement
-            ? "Підтвердити видалення"
-            : "Додати вимірювання"}
-      </h3>
-      <p className="time-hint">
-        Час введення та історія показані у часовому поясі браузера:{" "}
-        {browserTimezone}.
-      </p>
-      {editingMeasurement ? (
-        <WeightMeasurementEditor
-          key={editingMeasurement.id}
-          measurement={editingMeasurement}
-          token={token}
-          onSaved={handleEdited}
-          onCancel={() => setEditingMeasurement(null)}
-          onSessionExpired={onSessionExpired}
-        />
-      ) : deletingMeasurement ? (
-        <WeightMeasurementDelete
-          key={deletingMeasurement.id}
-          measurement={deletingMeasurement}
-          token={token}
-          onDeleted={handleDeleted}
-          onCancel={() => setDeletingMeasurement(null)}
-          onSessionExpired={onSessionExpired}
-        />
-      ) : (
+      <div className="weight-journal-grid">
+        <aside className="weight-editor-area">
+          <div className="weight-editor-title"><h3>Новий запис</h3><HelpTip label="Як додати вимірювання">Додайте фактичну вагу та час вимірювання. Можна внести минулий запис. Примітка необов’язкова; відсутні вимірювання не потрібно вигадувати.</HelpTip></div>
+          <p className="time-hint">Вкажіть фактичне вимірювання. Часовий пояс введення: {browserTimezone}.</p>
         <form onSubmit={handleSave} aria-busy={saving}>
           <label htmlFor="measured-at">Дата й час</label>
           <input
@@ -276,7 +243,7 @@ export default function WeightHistory({
             disabled={saving}
             required
           />
-          <label htmlFor="measurement-note">Примітка — необов’язково</label>
+          <label htmlFor="measurement-note">Примітка - необов’язково</label>
           <input
             id="measurement-note"
             type="text"
@@ -299,7 +266,8 @@ export default function WeightHistory({
             {saving ? "Зберігаємо…" : "Зберегти вимірювання"}
           </button>
         </form>
-      )}
+        </aside>
+        <div className="weight-list-area">
       <div className="history-heading">
         <h3 ref={historyHeadingRef} tabIndex={-1}>
           Ваші вимірювання
@@ -351,8 +319,8 @@ export default function WeightHistory({
                           timeStyle: "short",
                         })}
                       </td>
-                      <td>{Number(item.weight_kg).toFixed(2)}</td>
-                      <td>{item.note ?? "—"}</td>
+                      <td>{Number(item.weight_kg).toLocaleString("uk-UA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                      <td>{item.note ?? "-"}</td>
                       <td className="measurement-actions">
                         <button
                           type="button"
@@ -434,6 +402,17 @@ export default function WeightHistory({
           </div>
         </>
       )}
+
+        </div>
+      </div>
+      {editingMeasurement && <MeasurementDialog title="Редагувати вимірювання" onCancel={() => setEditingMeasurement(null)}>
+        <WeightMeasurementEditor key={editingMeasurement.id} measurement={editingMeasurement} token={token}
+          onSaved={handleEdited} onCancel={() => setEditingMeasurement(null)} onSessionExpired={onSessionExpired} />
+      </MeasurementDialog>}
+      {deletingMeasurement && <MeasurementDialog title="Підтвердити видалення" onCancel={() => setDeletingMeasurement(null)}>
+        <WeightMeasurementDelete key={deletingMeasurement.id} measurement={deletingMeasurement} token={token}
+          onDeleted={handleDeleted} onCancel={() => setDeletingMeasurement(null)} onSessionExpired={onSessionExpired} />
+      </MeasurementDialog>}
     </section>
   );
 }

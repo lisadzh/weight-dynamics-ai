@@ -35,6 +35,8 @@ def verify_password(
 def create_access_token(
     subject: UUID,
     expires_delta: timedelta | None = None,
+    *,
+    access_token_version: int = 0,
 ) -> str:
     """Create a signed JWT access token for a user."""
 
@@ -46,6 +48,7 @@ def create_access_token(
 
     payload = {
         "sub": str(subject),
+        "ver": access_token_version,
         "type": "access",
         "iat": issued_at,
         "exp": issued_at + expires_delta,
@@ -60,6 +63,11 @@ def create_access_token(
 
 def decode_access_token(token: str) -> UUID:
     """Validate an access token and return its user UUID."""
+    return decode_versioned_access_token(token)[0]
+
+
+def decode_versioned_access_token(token: str) -> tuple[UUID, int]:
+    """Validate the signed token and return its user and access generation."""
 
     settings = get_settings()
 
@@ -88,7 +96,11 @@ def decode_access_token(token: str) -> UUID:
     if not isinstance(subject, str):
         raise TokenValidationError("Invalid access token subject")
 
+    version = payload.get("ver", 0)  # Existing sessions belong to generation zero.
+    if type(version) is not int or version < 0:
+        raise TokenValidationError("Invalid access token version")
+
     try:
-        return UUID(subject)
+        return UUID(subject), version
     except ValueError as exc:
         raise TokenValidationError("Invalid access token subject") from exc

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from weight_dynamics.core.config import get_settings
 from weight_dynamics.core.security import (
     TokenValidationError,
-    decode_access_token,
+    decode_versioned_access_token,
 )
 from weight_dynamics.db.models import User
 from weight_dynamics.db.session import get_db_session
@@ -61,13 +61,13 @@ def get_current_user(
     """Decode an access token and load its active user."""
 
     try:
-        user_id = decode_access_token(token)
+        user_id, version = decode_versioned_access_token(token)
     except TokenValidationError as exc:
         raise credentials_exception() from exc
 
     user = UserRepository(session).get_by_id(user_id)
 
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or user.access_token_version != version:
         raise credentials_exception()
 
     return user

@@ -50,6 +50,12 @@ try {
     assert.equal(url.searchParams.get("source_name"), "watch & personal");
     assert.equal(url.searchParams.get("source_kind"), "wearable_export");
   });
+  check(() => assert(api.validSupportView({ recorded: true, already_recorded: false, shown_at: card.generated_at })));
+  check(() => assert(api.validSupportView({ recorded: false, already_recorded: true, shown_at: card.generated_at })));
+  check(() => assert(!api.validSupportView({ recorded: true, already_recorded: true, shown_at: card.generated_at })));
+  check(() => assert(!api.validSupportView({ recorded: false, already_recorded: false, shown_at: card.generated_at })));
+  check(() => assert(!api.validSupportView({ recorded: "true", already_recorded: false, shown_at: card.generated_at })));
+  check(() => assert(!api.validSupportView({ recorded: true, already_recorded: false, shown_at: "2026-11-12T12:00:00" })));
   function visibilityFixture() {
     let callback, listener, next = 0, fired = 0, disconnected = false;
     const timers = new Map();
