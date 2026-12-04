@@ -6,9 +6,14 @@ import './DesignSystem.css'
 import './DesktopRefinement.css'
 import './JournalPolish.css'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
 import './AuthComposition.css'
+
+if (window.location.pathname === '/admin/' || window.location.pathname === '/admin') {
+  window.location.replace('/admin/index.html')
+} else {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+}

@@ -50,3 +50,28 @@ td small { color: #4a594d; }
 #status[data-error="true"] { color: #8e3e41; }
 .record { border-top: 1px solid #d5dacb; padding: 10px 0; overflow-wrap: anywhere; }
 footer { margin-top: 36px; border-top: 1px solid #c9d2bc; padding-top: 16px; color: #4a594d; font-size: 13px; }
+.account-note { color: #4a594d; margin: 0 0 14px; }
+.account-status { min-height: 1.55em; margin: 4px 0 16px; }
+.account-status[data-error="true"], .danger-text { color: #80383c !important; }
+.record-nav, .inline-actions, .record-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.record-nav { padding-bottom: 14px; border-bottom: 1px solid #d5dacb; }
+.record-heading { justify-content: space-between; padding: 18px 0 8px; }
+.record-heading h3 { margin: 0; font: bold 1.4rem/1.2 Georgia, serif; }
+#settings-panel > form, .record-editor { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: 14px; padding: 18px; margin-top: 16px; border: 1px solid #d5dacb; background: #f7f4e8; }
+#settings-panel > form > label:has(input[type="checkbox"]) { align-self: center; }
+#settings-panel > form > button { justify-self: start; }
+#settings-panel input, #settings-panel select, .record-editor input, .record-editor textarea { width: 100%; min-width: 0; }
+#settings-panel input[type="checkbox"] { width: auto; accent-color: #274a3b; }
+#settings-panel select, .record-editor textarea { display: block; font: inherit; margin-top: 5px; background: #fffef9; border: 1px solid #aeb9a3; border-radius: 4px; padding: 8px 13px; }
+.record-editor h4, .record-editor .inline-actions, .record-editor label:has(textarea) { grid-column: 1/-1; margin: 0; }
+.record-editor .inline-actions { margin-top: 4px; }
+.record-editor textarea { resize: vertical; }
+.record-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: start; border-top: 1px solid #d5dacb; padding: 14px 0; }
+.record-info p { margin: 4px 0 0; }
+.batch-days { grid-column: 1/-1; }
+.batch-days:empty { display: none; }
+.danger-zone { border-top: 1px solid #d6b6b0; margin-top: 24px; padding-top: 12px; }
+.danger-zone summary { color: #80383c; }
+.danger-zone p { color: #613f3d; max-width: 68ch; }
+.danger-zone button.danger { background: #80383c; border-color: #80383c; }
+.danger-zone button.danger:hover:not(:disabled) { background: #63272b; }

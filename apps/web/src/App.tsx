@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import "./App.css";
 import WeightHistory from "./WeightHistory";
@@ -164,6 +164,52 @@ export default function App() {
     setError("Сесія завершилася. Увійдіть знову.");
   }, [endSession]);
 
+  const token = session?.token;
+  const [access, setAccess] = useState<{ token: string; kind: "user" | "admin" | "error" } | null>(null);
+  const [accessAttempt, setAccessAttempt] = useState(0);
+  const currentAccess = access?.token === token ? access?.kind : undefined;
+  useEffect(() => {
+    if (!token) return;
+    const controller = new AbortController();
+    let mounted = true;
+    const timeout = window.setTimeout(() => controller.abort(), 10000);
+    void (async () => {
+      try {
+        const response = await fetch("/api/v1/admin/access", {
+          headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal: controller.signal,
+        });
+        if (!mounted) return;
+        if (response.status === 401) { handleSessionExpired(); return; }
+        if (!response.ok) throw new Error("Access check failed");
+        const result: unknown = await response.json();
+        if (typeof result !== "object" || result === null || !("is_admin" in result)
+          || typeof result.is_admin !== "boolean") throw new Error("Invalid access response");
+        if (!mounted) return;
+        setAccess({ token, kind: result.is_admin ? "admin" : "user" });
+        if (result.is_admin) window.location.replace("/admin/index.html");
+      } catch {
+        if (mounted) setAccess({ token, kind: "error" });
+      } finally { window.clearTimeout(timeout); }
+    })();
+    return () => { mounted = false; controller.abort(); window.clearTimeout(timeout); };
+  }, [token, accessAttempt, handleSessionExpired]);
+
+  if (session && !restoring && !restoreError && currentAccess !== "user") {
+    return <main className="page auth-page auth-access">
+      <header className="auth-masthead"><Brand /></header>
+      <section className="auth-form-card auth-access-card">
+        <h1>{currentAccess === "error" ? "Не вдалося перевірити доступ" : "Відкриваємо ваш розділ"}</h1>
+        {currentAccess === "error" ? <>
+          <p role="alert">Перевірте, чи працює сервер, і спробуйте ще раз.</p>
+          <div className="auth-access-actions">
+            <button type="button" onClick={() => { setAccess(null); setAccessAttempt((value) => value + 1); }}>Повторити</button>
+            <button type="button" className="text-button" onClick={handleLogout}>Вийти</button>
+          </div>
+        </> : <p role="status">{currentAccess === "admin" ? "Переходимо до адміністрування…" : "Перевіряємо доступ…"}</p>}
+      </section>
+    </main>;
+  }
+
   const profile = session?.user.profile;
   const supportKey = `${session?.user.id}:${session?.token}:${forecastRevision}:${profile?.timezone ?? "UTC"}:${supportSource?.source_kind ?? ""}:${supportSource?.source_name ?? ""}`;
   return <main className={session && !restoring && !restoreError ? "page dashboard-page" : `page auth-page${registering ? " auth-register" : ""}`}>
@@ -208,7 +254,10 @@ export default function App() {
         </div>
       </div>
     </> : <>
-      <header className="auth-masthead"><Brand /><button type="button" className="text-button" disabled={busy || registering} onClick={() => setPublicInfo((value) => !value)}>{publicInfo ? "Повернутися до входу" : "Як це працює"}<Icon name="arrow" /></button></header>
+      <header className="auth-masthead"><Brand /><nav className="auth-header-actions" aria-label="Вхід і довідка">
+        <button type="button" className="text-button" disabled={busy || registering} onClick={() => setPublicInfo((value) => !value)}>{publicInfo ? "Повернутися до входу" : "Як це працює"}<Icon name="arrow" /></button>
+        <a className="auth-admin-link" href="/admin/index.html"><Icon name="profile" />Вхід адміністратора</a>
+      </nav></header>
       {publicInfo ? <section className="public-guide"><h1>Як це працює</h1><ScienceGuide /></section> : <div className="auth-layout">
         <aside className="auth-story"><span className="eyebrow">PERSONAL DATA. HUMAN PERSPECTIVE.</span><h2>Every body.<br /><em>Its own story.</em></h2><p>Знайомтеся зі своєю динамікою - через записи, зрозумілі графіки та пояснення прогнозів.</p><div className="auth-art"><img src={editorial} alt="" /><span className="art-caption">OBSERVE · UNDERSTAND · CONTINUE</span></div></aside>
         <section className="auth-form-card" aria-labelledby="screen-title">

@@ -11,11 +11,11 @@
 <body>
 <main>
   <header class="masthead">
-    <a class="brand" href="/" aria-label="Weight Dynamics, до кабінету">
+    <span class="brand">
       <svg viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true"><path d="M7 35a20 20 0 1 1 34 0M24 5v5M9 13l4 4M39 13l-4 4M4 27h6M38 27h6M13 39h22m-11-12 8-13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="24" cy="27" r="4" fill="#d3968c"/></svg>
       <span>Weight <small>Dynamics</small></span>
-    </a>
-    <div class="masthead-actions"><a href="/">До кабінету</a><button class="quiet" type="button" id="logout" hidden>Вийти</button></div>
+    </span>
+    <div class="masthead-actions"><a id="home-link" href="/">На головну</a><button class="quiet" type="button" id="logout" hidden>Вийти з адмінпанелі</button></div>
   </header>
   <div class="page-title"><span>Керування доступом</span><h1>Адміністрування</h1><p>Облікові записи та історія вимірювань користувачів.</p></div>
   <p id="status" role="status" aria-live="polite"></p>
@@ -41,6 +41,7 @@
     <details><summary>Створити обліковий запис</summary>
       <form id="create">
         <label>Електронна пошта <input required type="email" name="email" autocomplete="off"></label>
+        <label>Ім’я <input name="display_name" maxlength="100"></label>
         <label>Початковий пароль <input required type="password" name="password" minlength="12" maxlength="128" autocomplete="new-password"></label>
         <button>Створити</button>
       </form>
@@ -50,12 +51,34 @@
   </section>
   <section id="selected" hidden>
     <div class="tools"><h2 id="account-title" tabindex="-1"></h2><button class="quiet" type="button" id="close-account">Закрити</button></div>
+    <p id="account-note" class="account-note"></p>
+    <p id="account-status" class="account-status" role="status" aria-live="polite"></p>
+    <div class="record-nav" role="group" aria-label="Розділи облікового запису">
+      <button class="quiet" type="button" id="settings" aria-pressed="true">Профіль і доступ</button>
+      <button class="quiet" type="button" id="weights" aria-pressed="false">Вимірювання ваги</button>
+      <button class="quiet" type="button" id="diary" aria-pressed="false">Щоденник</button>
+      <button class="quiet" type="button" id="activity" aria-pressed="false">Імпорти активності</button>
+    </div>
+    <div id="settings-panel">
     <form id="edit">
       <label>Електронна пошта <input required type="email" name="email"></label>
       <label><input type="checkbox" name="active"> Активний обліковий запис</label>
-      <button>Зберегти зміни</button>
+      <label>Новий пароль (за потреби) <input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password"></label>
+      <button>Зберегти доступ</button>
     </form>
-    <div class="tools"><button class="quiet" type="button" id="weights" aria-pressed="false">Вимірювання ваги</button><button class="quiet" type="button" id="diary" aria-pressed="false">Щоденник</button></div>
+    <form id="profile-edit">
+      <label>Ім’я <input name="display_name" maxlength="100"></label>
+      <label>Дата народження <input name="birth_date" type="date"></label>
+      <label>Стать <select name="biological_sex"><option value="">Не вказано</option><option value="female">Жіноча</option><option value="male">Чоловіча</option><option value="other">Інша</option><option value="prefer_not_to_say">Не розкривати</option></select></label>
+      <label>Зріст, см <input name="height_cm" type="number" min="80" max="250" step="0.01"></label>
+      <label>Часовий пояс <input required name="timezone" maxlength="64" placeholder="Europe/Kyiv"></label>
+      <button>Зберегти профіль</button>
+    </form>
+    <details id="danger" class="danger-zone"><summary>Остаточне видалення</summary>
+      <p>Спочатку деактивуйте обліковий запис. Видалення також прибере профіль, історію ваги, щоденник, імпорти активності й налаштування підтримки. Скасувати дію неможливо.</p>
+      <form id="delete-account"><label>Для підтвердження введіть пошту акаунта <input required type="email" name="confirm_email" autocomplete="off"></label><button class="danger">Видалити назавжди</button></form>
+    </details>
+    </div>
     <div id="records"></div>
   </section>
   <footer>Weight Dynamics · Адміністративний розділ</footer>
