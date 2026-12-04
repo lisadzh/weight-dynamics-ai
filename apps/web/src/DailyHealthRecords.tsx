@@ -408,9 +408,8 @@ export default function DailyHealthRecords({ token, timezone, onSessionExpired, 
     window.requestAnimationFrame(() => historyHeading.current?.focus({ preventScroll: true }));
   }
   return <section className="daily-health" aria-labelledby="daily-health-title">
-    <p className="eyebrow">ВАШ ДЕНЬ У ДЕТАЛЯХ</p>
-    <h2 id="daily-health-title">Щоденні показники</h2>
-    <p className="time-hint">Необов’язкові записи для власного спостереження. Вони зберігаються у вашому кабінеті, але не змінюють поточний прогноз. Порожні поля можна залишити незаповненими.</p>
+    <h2 id="daily-health-title" className="visually-hidden">Щоденні показники</h2>
+    <p className="time-hint">Заповнюйте лише потрібні поля. Записи в щоденнику не впливають на прогноз ваги.</p>
     {success && <p className="success" role="status">{success}</p>}
     {success.startsWith("Запис за ") && (success.includes("збережено") || success.includes("оновлено")) && <ActionSticker key={revision} message="Ваш щоденник доповнено. Продовжуйте у своєму темпі." />}
     <details className="health-form-panel">
@@ -425,7 +424,7 @@ export default function DailyHealthRecords({ token, timezone, onSessionExpired, 
     </div>
     <details className="health-range"><summary>Фільтр за датою</summary>
     <form className="health-filters" onSubmit={applyFilters} aria-label="Фільтр щоденних записів за датою">
-      <p className="health-filter-title">Оберіть період</p>
+
       <div className="health-filter-fields">
         <div className="health-field">
           <label htmlFor={`${filterPrefix}-from`}>Від</label>

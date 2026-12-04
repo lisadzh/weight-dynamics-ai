@@ -1,3 +1,4 @@
+import { evidenceLabels } from "./evidenceLabels";
 import { useEffect, useId, useRef, useState } from "react";
 import type { DashboardSection } from "./DashboardNavigation";
 import { observeSupportView, supportCardURL, validSupportCard, validSupportPreferences, validSupportView } from "./supportData";
@@ -141,7 +142,7 @@ export default function SupportCard({ token, source, onSessionExpired, onNavigat
         </div>
         <details className="support-why"><summary>Чому ця підказка</summary><p>{plainDashes(data.tip.why)}</p>
           <p>Правило враховує доступність записів. Вплив цих повідомлень на мотивацію чи вагу ще не оцінювали.</p>
-          <ul>{data.tip.evidence.map((ref) => <li key={ref.id}><a href={ref.url} target="_blank" rel="noopener noreferrer">{ref.title} ({ref.year})</a></li>)}</ul>
+          <ul>{data.tip.evidence.map((ref) => <li key={ref.id}><a href={ref.url} target="_blank" rel="noopener noreferrer">{evidenceLabels[ref.id] ?? "Джерело дослідження"} ({ref.year})</a></li>)}</ul>
           <p>Джерела пояснюють підхід до проєктування; вони не перевіряють ці тексти та інтервал показу.</p>
         </details>
         {viewNotice && <p className="support-footnote">{viewNotice}</p>}

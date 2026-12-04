@@ -1,0 +1,95 @@
+.workspace-topbar { justify-content: flex-end; }
+.workspace-lead { max-width: 65ch; }
+.workspace-footer > span:first-child { letter-spacing: .04em; }
+
+.forecast-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 24px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.forecast-modes button {
+  min-height: 42px;
+  padding: 8px 16px;
+  font-size: 15px;
+  color: var(--forest);
+  background: transparent;
+  border: 1px solid transparent;
+}
+.forecast-modes button:hover:not(:disabled) { background: var(--sage); }
+.forecast-modes button[aria-pressed="true"] {
+  background: var(--forest);
+  color: var(--surface);
+}
+.forecast-modes button[aria-pressed="true"]:hover { background: var(--forest); }
+
+#dashboard-panel-forecast .forecast-section { margin-top: 0; }
+#dashboard-panel-forecast .wa-hero { padding-top: 0; }
+#dashboard-panel-forecast .research-model-notice { background: var(--sage); }
+.wa-example {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 8px;
+  padding: 12px 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  margin-block: 12px;
+}
+.wa-example p { flex: 1 1 28ch; margin: 0; color: var(--muted); font-size: 14px; }
+.wa-example button { flex-shrink: 0; }
+.guide-choices { margin-top: 0; }
+.public-guide { margin-block: clamp(28px, 5vh, 60px); }
+.public-guide > h1 { margin-bottom: 18px; }
+
+.auth-header-actions :focus-visible,
+.forecast-modes :focus-visible {
+  outline: 2px solid #885265;
+  outline-offset: 3px;
+}
+
+.overview-next { position: relative; }
+.overview-next > h2 { position: relative; padding-right: 35px; }
+.overview-sprig {
+  position: absolute;
+  width: 61px;
+  height: 68px;
+  top: 10px;
+  right: 12px;
+  color: #788952;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  opacity: .43;
+  pointer-events: none;
+}
+
+.wa-import-settings {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+.wa-import-settings h3 { margin: 0; font: 600 30px/1.1 Cormorant, Georgia, serif; }
+.wa-import-settings .wa-timezone-field { flex: 0 1 270px; }
+.wa-existing-source {
+  margin-block: 4px 14px;
+  padding-block: 10px;
+  border-top: 1px solid var(--line);
+}
+.wa-existing-source > summary {
+  cursor: pointer;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.wa-existing-source fieldset { margin-top: 14px; }
+.daily-health > .time-hint { max-width: 65ch; }
+.health-form-panel > summary { color: var(--forest); }

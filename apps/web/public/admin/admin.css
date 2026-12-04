@@ -75,3 +75,12 @@ footer { margin-top: 36px; border-top: 1px solid #c9d2bc; padding-top: 16px; col
 .danger-zone p { color: #613f3d; max-width: 68ch; }
 .danger-zone button.danger { background: #80383c; border-color: #80383c; }
 .danger-zone button.danger:hover:not(:disabled) { background: #63272b; }
+
+/* Same paper and sage palette as the main entry. */
+.page-title { margin-block: 28px 18px; }
+.entry { margin-inline: auto; }
+.entry-note { background: radial-gradient(ellipse at 30% 40%, #f0eedb, #e0e7d0); }
+.entry-note p { max-width: 32ch; }
+.masthead-actions a { text-underline-offset: .22em; }
+#accounts > .tools h2, #selected > .tools h2 { margin: 0; }
+#status:empty, .account-status:empty { display: none; }
