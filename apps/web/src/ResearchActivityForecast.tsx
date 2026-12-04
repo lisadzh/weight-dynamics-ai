@@ -95,7 +95,7 @@ export default function ResearchActivityForecast({ token, timezoneName, onSessio
             ? "Підтвердження імпорту не надійшло вчасно. Імпорт міг завершитися: спочатку перевірте дані джерела."
             : "Сервер не відповів вчасно. Спробуйте ще раз."
           : action === "import" && caught instanceof SyntaxError
-            ? "Підтвердження імпорту має неочікуваний формат. Файл міг зберегтися -- спочатку перевірте дані джерела."
+            ? "Підтвердження імпорту має неочікуваний формат. Файл міг зберегтися – спочатку перевірте дані джерела."
           : caught instanceof TypeError
             ? action === "import"
               ? "З’єднання перервано. Імпорт міг завершитися: перевірте дані джерела перед повторним завантаженням."
@@ -141,7 +141,7 @@ export default function ResearchActivityForecast({ token, timezoneName, onSessio
     body.append("timezone_name", sourceTimezone);
     void run("import", "/api/v1/activity-imports/csv", { method: "POST", body }, (data) => {
       if (!validImport(data)) {
-        throw new Error("Не вдалося перевірити підтвердження. Файл міг бути імпортований -- перевірте дані джерела.");
+        throw new Error("Не вдалося перевірити підтвердження. Файл міг бути імпортований – перевірте дані джерела.");
       }
       setReceipt(data); setImportOpen(false);
       setSourceName(data.source_name); setSourceKind(data.source_kind);
@@ -323,7 +323,7 @@ export default function ResearchActivityForecast({ token, timezoneName, onSessio
           <span className="wa-coverage-badge">{readyCategories} / 4 середніх готові</span>
         </div>
         <p className="wa-help">
-          {dateLabel(displayed.window_start)} -- {dateLabel(displayed.window_end)} · {displayed.observed_calendar_days} із 7 днів мають дані.
+          {dateLabel(displayed.window_start)} – {dateLabel(displayed.window_end)} · {displayed.observed_calendar_days} із 7 днів мають дані.
           Середнє потребує щонайменше 5 спостережень. Сьогоднішній день не включено.
         </p>
         <div className="wa-metrics">
@@ -331,7 +331,7 @@ export default function ResearchActivityForecast({ token, timezoneName, onSessio
             const { mean, count } = categoryValues(displayed.features, key);
             return <div className="wa-metric" key={key}>
               <p className="wa-metric-name">{label}</p>
-              <p className="wa-metric-value">{mean === null ? "--" : decimal(mean)}
+              <p className="wa-metric-value">{mean === null ? "–" : decimal(mean)}
                 {mean !== null && <span> хв/день</span>}</p>
               <p className="wa-metric-count">{count} / 7 днів · {mean === null ? "недостатньо для середнього" : "середнє доступне"}</p>
               <div className="wa-coverage-track" aria-hidden="true"><span style={{ width: `${count / 7 * 100}%` }} /></div>
@@ -379,7 +379,7 @@ export default function ResearchActivityForecast({ token, timezoneName, onSessio
         <details className="wa-method">
           <summary>Як читати цей прогноз</summary>
           <p>Модель використовує вагу та чотири категорії активності з пристрою.
-            Зміна додається до останньої доступної денної ваги -- середнього вимірювань за цю дату.</p>
+            Зміна додається до останньої доступної денної ваги – середнього вимірювань за цю дату.</p>
           <p>Історія ваги й активність підготовлені на один момент часу. Імпортовані записи
             не вважаються відомими системі раніше за час отримання файлу сервером.</p>
           <p>Тут показано вхідні ознаки, а не їхній причинний вплив. Вік, стать і решта показників

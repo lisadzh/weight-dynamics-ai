@@ -100,9 +100,9 @@ footer { margin-top: 36px; border-top: 1px solid #c9d2bc; padding-top: 16px; col
 }
 @media (prefers-reduced-motion: no-preference) {
   .entry:not([hidden]), #accounts:not([hidden]), #selected:not([hidden]) {
-    animation: admin-paper-in 210ms ease-out;
+    animation: admin-paper-in 440ms ease-out;
   }
   @keyframes admin-paper-in {
-    from { opacity: .83; }
+    from { opacity: .78; }
   }
 }

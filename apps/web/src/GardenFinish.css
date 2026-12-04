@@ -57,40 +57,54 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  :root {
+    --garden-settle: cubic-bezier(.22, .76, .27, 1);
+  }
+
+  .auth-story::before {
+    animation: garden-ink 1600ms ease-out both;
+  }
   .auth-story-copy h2 em {
     display: inline-block;
-    animation: garden-title 500ms cubic-bezier(.2, .75, .2, 1) 65ms both;
+    animation: garden-title 940ms var(--garden-settle) 160ms both;
   }
   .auth-print {
-    animation: garden-print-settle 610ms cubic-bezier(.2, .78, .24, 1) both;
+    animation: garden-print-settle 1350ms var(--garden-settle) 60ms both;
   }
   .auth-layout .auth-form-card {
-    animation: garden-appear 360ms ease-out both;
+    animation: garden-appear 680ms ease-out both;
   }
-  .dashboard-panel:not([hidden]),
-  #dashboard-panel-forecast .forecast-section,
-  #dashboard-panel-forecast .wa-panel,
-  .forecast-result,
-  .wa-result {
-    animation: garden-appear 220ms ease-out;
+  .dashboard-panel:not([hidden]):not(#dashboard-panel-forecast),
+  #dashboard-panel-forecast:not([hidden]) :is(.forecast-section, .wa-panel) {
+    animation: garden-appear 440ms ease-out;
+  }
+  #dashboard-panel-forecast:not([hidden]) :is(.forecast-result, .wa-result) {
+    animation: garden-result-in 650ms var(--garden-settle) both;
   }
   .auth-header-actions .wd-icon,
   .auth-form-card button .wd-icon,
   .overview-next button .wd-icon {
-    transition: transform 170ms ease-out;
+    transition: transform 300ms var(--garden-settle);
   }
   .auth-header-actions :is(a, button):is(:hover, :focus-visible) .wd-icon,
   .auth-form-card button:is(:hover, :focus-visible):not(:disabled) .wd-icon,
   .overview-next button:is(:hover, :focus-visible) .wd-icon {
-    transform: translateX(3px);
+    transform: translateX(4px);
+  }
+  @keyframes garden-ink {
+    from { opacity: .14; }
+    to { opacity: 1; }
   }
   @keyframes garden-title {
-    from { opacity: .70; transform: translateY(7px); }
+    from { opacity: .55; transform: translateY(11px); }
   }
   @keyframes garden-print-settle {
-    from { opacity: .62; transform: translateY(10px) rotate(-1.5deg); }
+    from { opacity: .46; transform: translateY(16px) rotate(-2.2deg); }
   }
   @keyframes garden-appear {
-    from { opacity: .82; }
+    from { opacity: .78; }
+  }
+  @keyframes garden-result-in {
+    from { opacity: .65; transform: translateY(7px); }
   }
 }

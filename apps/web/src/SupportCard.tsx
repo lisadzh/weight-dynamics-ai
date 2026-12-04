@@ -5,7 +5,7 @@ import { observeSupportView, supportCardURL, validSupportCard, validSupportPrefe
 import type { SupportActivitySource, SupportCardData } from "./supportData";
 import "./SupportCard.css";
 
-const doubleDashes = (text: string) => text.replace(/[—–]|(?<= )-(?= )/g, "--");
+const typographicDashes = (text: string) => text.replace(/[—–]|(?<= )-{1,2}(?= )/g, "–");
 
 type Props = {
   token: string; source: SupportActivitySource | null; placement?: "overview" | "settings";
@@ -85,7 +85,7 @@ export default function SupportCard({ token, source, onSessionExpired, onNavigat
           if (!response.ok) throw new Error();
           const value: unknown = await response.json();
           if (!validSupportView(value)) throw new Error();
-          if (mounted.current && !controller.signal.aborted) setViewNotice("Ця підказка залишиться тут до оновлення сторінки. Наступна -- не раніше ніж за 24 години.");
+          if (mounted.current && !controller.signal.aborted) setViewNotice("Ця підказка залишиться тут до оновлення сторінки. Наступна – не раніше ніж за 24 години.");
         } catch {
           if (!disposed && mounted.current && (!controller.signal.aborted || timedOut)) {
             setViewNotice("Підтвердження показу не надійшло. Показ міг зберегтися; після оновлення сторінки перевіримо стан.");
@@ -134,13 +134,13 @@ export default function SupportCard({ token, source, onSessionExpired, onNavigat
         <button type="button" className="secondary compact" onClick={refresh} disabled={busy}>Оновити стан</button></div>}
       {!loading && data && !busy && data.status === "available" && data.tip && <div className="support-tip">
         <div ref={messageElement} className="support-message">
-        <div className="support-tip-heading"><h2 id={id + "-title"}>{doubleDashes(data.tip.title)}</h2>
+        <div className="support-tip-heading"><h2 id={id + "-title"}>{typographicDashes(data.tip.title)}</h2>
           <button type="button" className="support-hide" aria-label="Більше не показувати цю підказку"
             onClick={() => void change("hidden-tips", { tip_id: data.tip!.id, revision: data.preferences.revision })}>Сховати</button></div>
-        <p>{doubleDashes(data.tip.body)}</p>
+        <p>{typographicDashes(data.tip.body)}</p>
         <button type="button" className="secondary compact support-cta" onClick={() => onNavigate(data.tip!.action_section)}>{data.tip.action_label}<span aria-hidden="true"> →</span></button>
         </div>
-        <details className="support-why"><summary>Чому ця підказка</summary><p>{doubleDashes(data.tip.why)}</p>
+        <details className="support-why"><summary>Чому ця підказка</summary><p>{typographicDashes(data.tip.why)}</p>
           <p>Правило враховує доступність записів. Вплив цих повідомлень на мотивацію чи вагу ще не оцінювали.</p>
           <ul>{data.tip.evidence.map((ref) => <li key={ref.id}><a href={ref.url} target="_blank" rel="noopener noreferrer">{evidenceLabels[ref.id] ?? "Джерело дослідження"} ({ref.year})</a></li>)}</ul>
           <p>Джерела пояснюють підхід до проєктування; вони не перевіряють ці тексти та інтервал показу.</p>
@@ -148,7 +148,7 @@ export default function SupportCard({ token, source, onSessionExpired, onNavigat
         {viewNotice && <p className="support-footnote">{viewNotice}</p>}
       </div>}
       {!loading && data?.status === "disabled" && <div className="support-invitation">
-        <div><h2 id={id + "-title"}>Трохи підтримки -- якщо хочете</h2><p>Короткі підказки за вашими записами. Без оцінок і тиску; можна вимкнути будь-коли.</p></div>
+        <div><h2 id={id + "-title"}>Трохи підтримки – якщо хочете</h2><p>Короткі підказки за вашими записами. Без оцінок і тиску; можна вимкнути будь-коли.</p></div>
         {placement === "settings" ? <button type="button" className="secondary compact" disabled={busy} onClick={() => void change("preferences", { revision: data.preferences.revision, enabled: true }, "PATCH")}>Увімкнути підказки</button> : <button type="button" className="text-button" onClick={() => onNavigate("profile")}>Налаштувати підтримку →</button>}
       </div>}
       {!loading && (data?.status === "cooldown" || data?.status === "hidden") && <div>

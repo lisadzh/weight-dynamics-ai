@@ -243,7 +243,7 @@ export default function WeightHistory({
             disabled={saving}
             required
           />
-          <label htmlFor="measurement-note">Примітка -- необов’язково</label>
+          <label htmlFor="measurement-note">Примітка – необов’язково</label>
           <input
             id="measurement-note"
             type="text"
@@ -320,7 +320,7 @@ export default function WeightHistory({
                         })}
                       </td>
                       <td>{Number(item.weight_kg).toLocaleString("uk-UA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                      <td>{item.note ?? "--"}</td>
+                      <td>{item.note ?? "–"}</td>
                       <td className="measurement-actions">
                         <button
                           type="button"

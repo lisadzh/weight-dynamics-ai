@@ -47,8 +47,8 @@ export default function Overview({ token, timezone, onSessionExpired, onNavigate
   const latest = summary.recent[0];
   return <>
     <div className="overview-facts">
-      <div><span className="fact-label">Останній запис за 14 днів</span><strong>{latest ? decimal(Number(latest.weight_kg)) : "--"}<small>{latest ? "кг" : ""}</small></strong><span className="fact-caption">{latest ? new Date(latest.measured_at).toLocaleString("uk-UA", { timeZone: timezone, dateStyle: "medium", timeStyle: "short" }) : "Нових вимірювань поки немає"}</span></div>
-      <div><span className="fact-label">Середнє за 7 днів <HelpTip label="Як обчислено середню вагу">Спочатку обчислюємо середню вагу кожної дати, потім середнє за датами з вимірюваннями. Дні без записів не вважаємо нулями.</HelpTip></span><strong>{summary.mean7 === null ? "--" : decimal(summary.mean7)}<small>{summary.mean7 === null ? "" : "кг"}</small></strong><span className="fact-caption">За {summary.observedDays7} днями зі спостереженнями</span></div>
+      <div><span className="fact-label">Останній запис за 14 днів</span><strong>{latest ? decimal(Number(latest.weight_kg)) : "–"}<small>{latest ? "кг" : ""}</small></strong><span className="fact-caption">{latest ? new Date(latest.measured_at).toLocaleString("uk-UA", { timeZone: timezone, dateStyle: "medium", timeStyle: "short" }) : "Нових вимірювань поки немає"}</span></div>
+      <div><span className="fact-label">Середнє за 7 днів <HelpTip label="Як обчислено середню вагу">Спочатку обчислюємо середню вагу кожної дати, потім середнє за датами з вимірюваннями. Дні без записів не вважаємо нулями.</HelpTip></span><strong>{summary.mean7 === null ? "–" : decimal(summary.mean7)}<small>{summary.mean7 === null ? "" : "кг"}</small></strong><span className="fact-caption">За {summary.observedDays7} днями зі спостереженнями</span></div>
       <div><span className="fact-label">Заповнені дні за 14 днів</span><strong>{summary.observedDays14}<small>днів із записами</small></strong><span className="fact-caption">Кожна дата рахується один раз</span></div>
     </div>
     <div className="overview-main-grid"><div className="overview-plot">
@@ -63,7 +63,7 @@ export default function Overview({ token, timezone, onSessionExpired, onNavigate
       <p>Побудуйте прогноз за збереженими вимірюваннями.</p>
       <button type="button" onClick={() => onNavigate("forecast")}>До прогнозу <Icon name="arrow" /></button>
 
-      <div className="overview-method"><HelpTip label="Які дані потрібні для прогнозу">Потрібно щонайменше 5 дат із вагою за 14 днів; остання вага -- не старша 7 днів. Вік, стать і ручний щоденник не входять до поточної моделі.</HelpTip><button type="button" className="text-button" onClick={() => onNavigate("science")}>Як працює розрахунок</button></div>
+      <div className="overview-method"><HelpTip label="Які дані потрібні для прогнозу">Потрібно щонайменше 5 дат із вагою за 14 днів; остання вага – не старша 7 днів. Вік, стать і ручний щоденник не входять до поточної моделі.</HelpTip><button type="button" className="text-button" onClick={() => onNavigate("science")}>Як працює розрахунок</button></div>
     </aside></div>
     <div className="overview-refresh"><p className="overview-footnote">Оновлено {state.now.toLocaleString("uk-UA", { timeZone: timezone, dateStyle: "short", timeStyle: "short" })} · {timezone}. Середнє лише за днями з даними.</p><button type="button" className="text-button" onClick={() => { setState(null); setAttempt((x) => x + 1); }}>Оновити огляд</button></div>
   </>;

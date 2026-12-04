@@ -182,7 +182,7 @@ function HealthRecordForm({ token, timezone, onSessionExpired, record, blocked =
         </div>)}
       </div>
     </fieldset>)}
-    <p className="time-hint">Сон і активність -- у хвилинах; наприклад, 7 годин 30 хвилин сну = 450 хв. Стрес -- ваша оцінка від 1 до 5.</p>
+    <p className="time-hint">Сон і активність – у хвилинах; наприклад, 7 годин 30 хвилин сну = 450 хв. Стрес – ваша оцінка від 1 до 5.</p>
     <label htmlFor={`${prefix}-note`}>Нотатка (необов’язково)</label>
     <textarea id={`${prefix}-note`} value={note} maxLength={500} rows={3} disabled={disabled}
       onChange={(event) => setNote(event.target.value)} />
@@ -302,7 +302,7 @@ function HistoryPage({ token, timezone, dateRange, offset, editingId, deletingId
   if (!data) return <p className="time-hint" role="status">Завантажуємо записи…</p>;
   if (data.total === 0) return <p className="health-empty">{from || to
     ? "За обраний період записів немає. Змініть дати або скиньте фільтр."
-    : "Щоденних записів ще немає. Додайте перший -- достатньо одного показника."}</p>;
+    : "Щоденних записів ще немає. Додайте перший – достатньо одного показника."}</p>;
   return <>
     <div className="health-record-list">
       {data.items.map((record) => <article className={`health-record${editingId === record.id ? " health-record-editing" : ""}${deletingId === record.id ? " health-record-deleting" : ""}`} key={record.id}>
@@ -390,7 +390,7 @@ export default function DailyHealthRecords({ token, timezone, onSessionExpired, 
   function handleSaved(date: string, edited: boolean, dateChanged = false) {
     setEditingId(null); setDeletingId(null);
     const outsidePeriod = (appliedRange.from && date < appliedRange.from) || (appliedRange.to && date > appliedRange.to);
-    setSuccess(`Запис за ${formatDate(date)} ${edited ? "оновлено" : "збережено"}.${outsidePeriod ? " Запис поза обраним періодом -- скиньте фільтр, щоб побачити його." : ""}`);
+    setSuccess(`Запис за ${formatDate(date)} ${edited ? "оновлено" : "збережено"}.${outsidePeriod ? " Запис поза обраним періодом – скиньте фільтр, щоб побачити його." : ""}`);
     if (!edited || dateChanged) setOffset(0);
     setRevision((value) => value + 1);
     onRecordSaved();
@@ -450,7 +450,7 @@ export default function DailyHealthRecords({ token, timezone, onSessionExpired, 
     </form></details>
     <p className="health-active-period" role="status">
       {appliedRange.from || appliedRange.to
-        ? `Період: ${appliedRange.from ? formatDate(appliedRange.from) : "від початку історії"} -- ${appliedRange.to ? formatDate(appliedRange.to) : "без кінцевої дати"}`
+        ? `Період: ${appliedRange.from ? formatDate(appliedRange.from) : "від початку історії"} – ${appliedRange.to ? formatDate(appliedRange.to) : "без кінцевої дати"}`
         : "Період: усі записи"}
     </p>
     <HistoryPage key={`${revision}:${offset}`} token={token} timezone={timezone} dateRange={appliedRange} offset={offset}
