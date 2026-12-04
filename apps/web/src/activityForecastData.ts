@@ -188,9 +188,9 @@ export async function activityError(response: Response, action: "import" | "prev
   if (action === "import" && response.status === 409)
     return "Щонайменше одна дата вже імпортована. Файл не додано повторно. Перевірте дані джерела; наявні дати не перезаписуються.";
   if (action === "import" && response.status === 413)
-    return "Файл завеликий. Оберіть CSV розміром до 2 МіБ.";
+    return "Файл завеликий. Оберіть файл .csv розміром до 2 МіБ.";
   if (action === "import" && response.status === 422)
-    return "CSV не відповідає формату. Перевірте колонки, джерело, часовий пояс, дати й час доступності. Файл не імпортовано.";
+    return "Файл не відповідає формату. Перевірте колонки, джерело, часовий пояс, дати й час доступності. Файл не імпортовано.";
   if (action === "preview" && response.status === 422)
     return "Перевірте точну назву джерела та часовий пояс.";
   if (response.status === 503)

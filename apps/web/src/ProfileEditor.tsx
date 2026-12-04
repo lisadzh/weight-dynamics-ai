@@ -105,7 +105,7 @@ function ProfileForm({ token, profile, onSessionExpired, onProfileSaved, onCance
     } catch (caught: unknown) {
       if (controllerRef.current !== controller) return;
       if (timedOut) {
-        setError("Відповідь не надійшла вчасно. Зміни могли зберегтися - перевірте профіль після оновлення сторінки.");
+        setError("Відповідь не надійшла вчасно. Зміни могли зберегтися – перевірте профіль після оновлення сторінки.");
       } else if (caught instanceof TypeError) {
         setError("Не вдалося з’єднатися із сервером. Перевірте з’єднання й спробуйте ще раз.");
       } else {

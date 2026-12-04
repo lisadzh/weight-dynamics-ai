@@ -182,7 +182,7 @@ export default function WeightMeasurementEditor({
         required
       />
 
-      <label htmlFor="edit-note">Примітка - необов’язково</label>
+      <label htmlFor="edit-note">Примітка – необов’язково</label>
       <input
         id="edit-note"
         type="text"

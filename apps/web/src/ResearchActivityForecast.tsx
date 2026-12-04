@@ -21,7 +21,7 @@ export default function ResearchActivityForecast({ token, timezoneName, onSessio
   const [sourceName, setSourceName] = useState("");
   const [sourceTimezone, setSourceTimezone] = useState(timezoneName);
   const [file, setFile] = useState<File | null>(null);
-  const [importOpen, setImportOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(true);
   const [receipt, setReceipt] = useState<ActivityImport | null>(null);
   const [preview, setPreview] = useState<ActivityPreview | null>(null);
   const [forecast, setForecast] = useState<ActivityForecast | null>(null);
@@ -95,7 +95,7 @@ export default function ResearchActivityForecast({ token, timezoneName, onSessio
             ? "Підтвердження імпорту не надійшло вчасно. Імпорт міг завершитися: спочатку перевірте дані джерела."
             : "Сервер не відповів вчасно. Спробуйте ще раз."
           : action === "import" && caught instanceof SyntaxError
-            ? "Підтвердження імпорту має неочікуваний формат. Файл міг зберегтися - спочатку перевірте дані джерела."
+            ? "Підтвердження імпорту має неочікуваний формат. Файл міг зберегтися – спочатку перевірте дані джерела."
           : caught instanceof TypeError
             ? action === "import"
               ? "З’єднання перервано. Імпорт міг завершитися: перевірте дані джерела перед повторним завантаженням."
@@ -123,7 +123,7 @@ export default function ResearchActivityForecast({ token, timezoneName, onSessio
       || !chosen.name.toLowerCase().endsWith(".csv"))) {
       setFile(null);
       if (fileInput.current) fileInput.current.value = "";
-      setError("Оберіть непорожній файл CSV розміром до 2 МіБ.");
+      setError("Оберіть непорожній файл .csv розміром до 2 МіБ.");
       return;
     }
     setFile(chosen);
@@ -141,7 +141,7 @@ export default function ResearchActivityForecast({ token, timezoneName, onSessio
     body.append("timezone_name", sourceTimezone);
     void run("import", "/api/v1/activity-imports/csv", { method: "POST", body }, (data) => {
       if (!validImport(data)) {
-        throw new Error("Не вдалося перевірити підтвердження. Файл міг бути імпортований - перевірте дані джерела.");
+        throw new Error("Не вдалося перевірити підтвердження. Файл міг бути імпортований – перевірте дані джерела.");
       }
       setReceipt(data); setImportOpen(false);
       setSourceName(data.source_name); setSourceKind(data.source_kind);
@@ -176,7 +176,7 @@ export default function ResearchActivityForecast({ token, timezoneName, onSessio
       body: JSON.stringify({ horizon_days: 7, source_kind: expected.kind, source_name: expected.name }),
     }, (data) => {
       if (!validActivityForecast(data, expected)) {
-        throw new Error("Відповідь моделі не відповідає очікуваному прогнозу WA на 7 днів.");
+        throw new Error("Не вдалося отримати прогноз на 7 днів за вагою й активністю.");
       }
       setForecast(data);
       onActivityContext?.({ source_name: expected.name, source_kind: expected.kind });
@@ -194,16 +194,15 @@ export default function ResearchActivityForecast({ token, timezoneName, onSessio
     if (fileInput.current) fileInput.current.value = "";
     setSourceKind("synthetic_demo"); setSourceName("activity_demo_v1");
     downloadCSV(demoActivityCSV(sourceTimezone), "synthetic_activity_demo.csv");
-    setHint("Приклад завантажено. Він містить 8 минулих днів і позначений як штучний. Для перевірки використовуйте окремий демонстраційний профіль.");
+    setHint("Зразок містить штучні дані за 8 днів. Виберіть завантажений файл і натисніть «Зберегти файл».");
   }
 
   return (
     <section className="wa-panel" aria-labelledby={id + "-title"} aria-busy={busy !== null}>
       <header className="wa-hero">
         <div>
-          <p className="eyebrow">ДОСЛІДНИЦЬКА МОДЕЛЬ · PMData</p>
-          <h2 id={id + "-title"}>Вага й активність: більше контексту</h2>
-          <p>Історія ваги та чотири категорії активності - разом у прогнозі на тиждень.</p>
+          <h2 id={id + "-title"}>Прогноз за вагою й активністю</h2>
+          <p>Завантажте дані з пристрою або виберіть джерело, яке вже додавали.</p>
         </div>
         <span className="wa-horizon">7<span>днів уперед</span></span>
       </header>
@@ -221,8 +220,55 @@ export default function ResearchActivityForecast({ token, timezoneName, onSessio
       </ol>
 
       <div className="wa-source-card">
+        <div className="wa-import-settings">
+          <h3>Дані активності</h3>
+            <div className="wa-field wa-timezone-field">
+              <label htmlFor={id + "-timezone"}>Часовий пояс активності</label>
+              <input disabled={busy === "import"} id={id + "-timezone"} value={sourceTimezone} maxLength={64}
+                placeholder="Europe/Kyiv" autoComplete="off"
+                onChange={(e) => { invalidate(); setSourceTimezone(e.target.value); }} />
+            </div>
+        </div>
+
+        <details className="wa-import-details" open={importOpen}
+          onToggle={(e) => setImportOpen(e.currentTarget.open)}>
+          <summary>Додати файл активності</summary>
+          <div className="wa-import-body">
+            <p className="wa-help">Файл має містити добові категорії активності у форматі нижче.
+              Наявні дати не перезаписуються; порожні клітинки залишаються пропусками.</p>
+            <form onSubmit={upload} className="wa-upload-form">
+              <label htmlFor={id + "-file"}>Файл .csv у кодуванні UTF-8, до 2 МіБ</label>
+              <input ref={fileInput} id={id + "-file"} type="file" accept=".csv,text/csv"
+                disabled={busy === "import"}
+                onChange={(e) => chooseFile(e.target.files?.[0] ?? null)} />
+              {file && <p className="wa-file-name">{file.name} · {Math.ceil(file.size / 1024)} КіБ</p>}
+              <button type="submit" disabled={!file || busy !== null}>
+                {busy === "import" ? "Імпортуємо…" : "Зберегти файл"}
+              </button>
+            </form>
+            <div className="wa-example">
+              <p>Для пробного розрахунку в окремому обліковому записі можна взяти файл зі штучними даними.</p>
+              <button type="button" className="secondary compact" disabled={busy !== null}
+                onClick={downloadExample}>Завантажити зразок</button>
+            </div>
+            <details className="wa-format">
+              <summary>Вимоги до файлу</summary>
+              <p>Обов’язкові колонки:</p>
+              <pre tabIndex={0}>date,lightly_active_minutes,moderately_active_minutes,very_active_minutes,sedentary_minutes,available_at,source_kind,source_name,availability_basis</pre>
+              <p className="wa-help">
+                Кожен рядок відповідає одному завершеному дню. У полі <code>available_at</code> зазначте час із часовим поясом.
+                Значення <code>source_kind</code>: <code>wearable_export</code> для даних із пристрою або <code>synthetic_demo</code> для зразка.
+                Значення <code>availability_basis</code>: <code>recorded</code> чи <code>import_receipt</code> для даних із пристрою або <code>synthetic</code> для зразка.
+                Назви категорій мають відповідати даним джерела: загальні «активні хвилини» їх не замінюють.
+              </p>
+            </details>
+          </div>
+        </details>
+
+        <details className="wa-existing-source">
+          <summary>{sourceName ? `Джерело: ${sourceName}` : "Указати вже збережене джерело"}</summary>
         <fieldset className="wa-source-fields" disabled={busy === "import"}>
-          <legend>Джерело активності</legend>
+          <legend className="visually-hidden">Джерело активності</legend>
           <div className="wa-field-grid">
             <div className="wa-field">
               <label htmlFor={id + "-kind"}>Тип даних</label>
@@ -235,60 +281,22 @@ export default function ResearchActivityForecast({ token, timezoneName, onSessio
             <div className="wa-field">
               <label htmlFor={id + "-source"}>Точна назва джерела</label>
               <input id={id + "-source"} value={sourceName} maxLength={120}
-                placeholder="З колонки source_name у CSV" autoComplete="off"
+                placeholder="Заповниться після імпорту" autoComplete="off"
                 aria-describedby={id + "-source-help"}
                 onChange={(e) => { invalidate(); setSourceName(e.target.value); }} />
             </div>
-            <div className="wa-field wa-timezone-field">
-              <label htmlFor={id + "-timezone"}>Часовий пояс дат у файлі</label>
-              <input id={id + "-timezone"} value={sourceTimezone} maxLength={64}
-                placeholder="Europe/Kyiv" autoComplete="off"
-                onChange={(e) => { invalidate(); setSourceTimezone(e.target.value); }} />
-            </div>
           </div>
           <p className="wa-help" id={id + "-source-help"}>
-            Після імпорту назва й тип заповняться автоматично. Для наявного джерела введіть їх самостійно.
+            Для вже збережених даних укажіть тип і точну назву джерела.
             Часовий пояс профілю: <strong>{timezoneName}</strong>.
           </p>
         </fieldset>
 
+        </details>
+
         {sourceKind === "synthetic_demo" && <p className="wa-notice wa-demo-notice">
           <strong>Демонстраційний режим.</strong> Ці дані штучні. Результат перевіряє роботу системи, а не її точність для людини.
         </p>}
-
-        <details className="wa-import-details" open={importOpen}
-          onToggle={(e) => setImportOpen(e.currentTarget.open)}>
-          <summary>Імпортувати новий CSV</summary>
-          <div className="wa-import-body">
-            <p className="wa-help">Файл має містити добові категорії активності у форматі нижче.
-              Наявні дати не перезаписуються; порожні клітинки залишаються пропусками.</p>
-            <form onSubmit={upload} className="wa-upload-form">
-              <label htmlFor={id + "-file"}>CSV у кодуванні UTF-8 · до 2 МіБ</label>
-              <input ref={fileInput} id={id + "-file"} type="file" accept=".csv,text/csv"
-                disabled={busy === "import"}
-                onChange={(e) => chooseFile(e.target.files?.[0] ?? null)} />
-              {file && <p className="wa-file-name">{file.name} · {Math.ceil(file.size / 1024)} КіБ</p>}
-              <button type="submit" disabled={!file || busy !== null}>
-                {busy === "import" ? "Імпортуємо…" : "Імпортувати CSV"}
-              </button>
-            </form>
-            <details className="wa-format">
-              <summary>Формат файлу та демонстраційний приклад</summary>
-              <p>Обов’язкові колонки:</p>
-              <pre tabIndex={0}>date,lightly_active_minutes,moderately_active_minutes,very_active_minutes,sedentary_minutes,available_at,source_kind,source_name,availability_basis</pre>
-              <p className="wa-help">
-                Один рядок - одна завершена календарна дата. available_at містить часовий пояс;
-                source_kind - wearable_export або synthetic_demo. Для реального експорту
-                availability_basis - recorded або import_receipt; для штучного - synthetic.
-                Назви категорій мають відповідати даним джерела: загальні «активні хвилини» їх не замінюють.
-              </p>
-              <button type="button" className="secondary compact" disabled={busy === "import"}
-                onClick={downloadExample}>Завантажити штучний приклад</button>
-              <p className="wa-help">Лише для окремого демонстраційного профілю: імпорт займе ці дати,
-                і цей екран не замінює та не видаляє вже збережені записи.</p>
-            </details>
-          </div>
-        </details>
 
         {receipt && <p className="wa-success" role="status">
           Імпорт підтверджено: {receipt.source_rows} дн. · джерело «{receipt.source_name}».
@@ -297,7 +305,7 @@ export default function ResearchActivityForecast({ token, timezoneName, onSessio
         <div className="wa-check-row">
           <button type="button" className="secondary" disabled={!validSource || busy !== null}
             onClick={checkData}>{busy === "preview" ? "Перевіряємо…" : "Перевірити дані джерела"}</button>
-          <p className="wa-help">Перевірка лише читає записи й не змінює їх.</p>
+          <p className="wa-help">Перевіримо, чи достатньо збережених даних для прогнозу.</p>
         </div>
       </div>
 
@@ -315,7 +323,7 @@ export default function ResearchActivityForecast({ token, timezoneName, onSessio
           <span className="wa-coverage-badge">{readyCategories} / 4 середніх готові</span>
         </div>
         <p className="wa-help">
-          {dateLabel(displayed.window_start)} - {dateLabel(displayed.window_end)} · {displayed.observed_calendar_days} із 7 днів мають дані.
+          {dateLabel(displayed.window_start)} – {dateLabel(displayed.window_end)} · {displayed.observed_calendar_days} із 7 днів мають дані.
           Середнє потребує щонайменше 5 спостережень. Сьогоднішній день не включено.
         </p>
         <div className="wa-metrics">
@@ -323,7 +331,7 @@ export default function ResearchActivityForecast({ token, timezoneName, onSessio
             const { mean, count } = categoryValues(displayed.features, key);
             return <div className="wa-metric" key={key}>
               <p className="wa-metric-name">{label}</p>
-              <p className="wa-metric-value">{mean === null ? "-" : decimal(mean)}
+              <p className="wa-metric-value">{mean === null ? "–" : decimal(mean)}
                 {mean !== null && <span> хв/день</span>}</p>
               <p className="wa-metric-count">{count} / 7 днів · {mean === null ? "недостатньо для середнього" : "середнє доступне"}</p>
               <div className="wa-coverage-track" aria-hidden="true"><span style={{ width: `${count / 7 * 100}%` }} /></div>
@@ -349,7 +357,7 @@ export default function ResearchActivityForecast({ token, timezoneName, onSessio
         <p className="visually-hidden" role="status">Прогноз готовий: {decimal(forecast.predicted_weight_kg, 2)} кг.</p>
         <div className="wa-section-heading">
           <div><p className="wa-overline">ПРОГНОЗ НА {dateLabel(forecast.target_date).toLocaleUpperCase("uk-UA")}</p>
-            <h3 id={id + "-result"}>Два погляди на наступний тиждень</h3></div>
+            <h3 id={id + "-result"}>Результат і базовий прогноз</h3></div>
           {forecast.activity_context.source_kind === "synthetic_demo" && <span className="wa-demo-badge">Штучні вхідні дані</span>}
         </div>
         <div className="wa-result-grid">
@@ -361,23 +369,23 @@ export default function ResearchActivityForecast({ token, timezoneName, onSessio
           <div className="wa-baseline-card">
             <p className="wa-result-label">Без зміни останньої ваги</p>
             <p className="wa-weight">{decimal(forecast.persistence_weight_kg, 2)}<span> кг</span></p>
-            <p className="wa-help">Persistence · базовий прогноз для порівняння</p>
+            <p className="wa-help">Остання денна вага як орієнтир для порівняння.</p>
           </div>
         </div>
         <p className="wa-help">Розрахунок: {dateLabel(forecast.feature_date)} · {forecast.observed_weight_days_14} днів із вагою за 14 днів ·
           останній запис: {forecast.latest_weight_age_days} дн. тому.</p>
-        <p className="wa-research-note">Результат орієнтовний. Стійку перевагу цієї моделі над Persistence
+        <p className="wa-research-note">Результат орієнтовний. Стійку перевагу цієї моделі над прогнозом без зміни останньої ваги
           у проведеному дослідженні не підтверджено.</p>
         <details className="wa-method">
           <summary>Як читати цей прогноз</summary>
-          <p>Модель розраховує зміну ваги за історією вимірювань і категоріями активності.
-            Зміна додається до останньої доступної денної ваги - середнього вимірювань за цю дату.</p>
+          <p>Модель використовує вагу та чотири категорії активності з пристрою.
+            Зміна додається до останньої доступної денної ваги – середнього вимірювань за цю дату.</p>
           <p>Історія ваги й активність підготовлені на один момент часу. Імпортовані записи
             не вважаються відомими системі раніше за час отримання файлу сервером.</p>
           <p>Тут показано вхідні ознаки, а не їхній причинний вплив. Вік, стать і решта показників
-            щоденника не входять до моделі WA. Цей результат не доводить, що зміна активності
+            щоденника не входять до цієї моделі. Цей результат не доводить, що зміна активності
             спричинить саме таку зміну ваги.</p>
-          <p>Навчальна модель: {forecast.model_contract.source_name} · {forecast.model_kind === "random_forest" ? "Random Forest" : "Ridge"}.
+          <p>Навчальна модель: {forecast.model_kind === "random_forest" ? "випадковий ліс" : "гребенева регресія"}.
             Джерело активності: {forecast.activity_context.source_name} · {forecast.activity_context.timezone_name}.</p>
         </details>
       </div>}

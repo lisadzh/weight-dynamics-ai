@@ -100,7 +100,7 @@ export default function WeightChart({ measurements, compact = false, timezoneNam
         >
           <title id={titleId}>Динаміка виміряної ваги</title>
           <desc id={descriptionId}>
-            Горизонтальна вісь - дата й час, вертикальна - вага в кілограмах.
+            Горизонтальна вісь – дата й час, вертикальна – вага в кілограмах.
             Точні записи наведено в таблиці нижче. Діапазон ваги: від{" "}
             {formatWeight(minWeight)} до {formatWeight(maxWeight)} кг.
           </desc>
@@ -197,7 +197,7 @@ export default function WeightChart({ measurements, compact = false, timezoneNam
 
       {!compact && <p className="time-hint">
         Вертикальна шкала наближена до діапазону ваших вимірювань. Точні
-        значення та примітки - у таблиці нижче.
+        значення та примітки – у таблиці нижче.
       </p>}
     </section>
   );

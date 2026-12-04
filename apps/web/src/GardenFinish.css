@@ -1,0 +1,110 @@
+/* Ink and paper are shared across the journal, entry, and administration. */
+.auth-page.page {
+  background:
+    url("/patterns/paper-grain.svg") repeat,
+    radial-gradient(ellipse at 87% 14%, #e8c7bb 0, transparent 49%),
+    radial-gradient(ellipse at 32% 84%, #ced8b4 0, transparent 60%),
+    linear-gradient(118deg, #f8f2e3 5%, #f5f0e2 59%, #f1e5d6);
+}
+
+.auth-layout .auth-story {
+  isolation: isolate;
+}
+
+.auth-story::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -36px 13% -36px -42px;
+  background: url("/patterns/garden-print.svg") 8px 0 / 183px 183px repeat;
+  mask-image: radial-gradient(ellipse at 41% 52%, #000 29%, transparent 76%);
+  pointer-events: none;
+}
+
+.auth-story-copy > h2,
+.auth-story-copy > p {
+  text-shadow: 0 1px 5px #f7f1e0, 0 0 16px #f7f1e0;
+}
+
+.auth-layout .auth-form-card {
+  background-color: #fffcf3;
+  box-shadow: 0 16px 38px #53463416, 6px 6px 0 #f6f0de99;
+}
+
+.auth-print {
+  box-shadow: 0 12px 26px #4e482a22, 6px 6px 0 #8399584d;
+}
+
+.auth-admin-link { background-color: #fffcf394; }
+
+.dashboard-page.page {
+  background:
+    url("/patterns/paper-grain.svg") repeat,
+    radial-gradient(ellipse at 100% 0, #ead9c8 0, transparent 580px),
+    var(--paper);
+}
+
+.app-sidebar {
+  background:
+    url("/patterns/paper-grain.svg") repeat,
+    linear-gradient(180deg, #e0e7ce, #d5dfc1);
+}
+
+.overview-next {
+  background:
+    url("/patterns/paper-grain.svg") repeat,
+    linear-gradient(138deg, #eef0dc 0, #dbe5c7 100%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --garden-settle: cubic-bezier(.22, .76, .27, 1);
+  }
+
+  .auth-story::before {
+    animation: garden-ink 1600ms ease-out both;
+  }
+  .auth-story-copy h2 em {
+    display: inline-block;
+    animation: garden-title 940ms var(--garden-settle) 160ms both;
+  }
+  .auth-print {
+    animation: garden-print-settle 1350ms var(--garden-settle) 60ms both;
+  }
+  .auth-layout .auth-form-card {
+    animation: garden-appear 680ms ease-out both;
+  }
+  .dashboard-panel:not([hidden]):not(#dashboard-panel-forecast),
+  #dashboard-panel-forecast:not([hidden]) :is(.forecast-section, .wa-panel) {
+    animation: garden-appear 440ms ease-out;
+  }
+  #dashboard-panel-forecast:not([hidden]) :is(.forecast-result, .wa-result) {
+    animation: garden-result-in 650ms var(--garden-settle) both;
+  }
+  .auth-header-actions .wd-icon,
+  .auth-form-card button .wd-icon,
+  .overview-next button .wd-icon {
+    transition: transform 300ms var(--garden-settle);
+  }
+  .auth-header-actions :is(a, button):is(:hover, :focus-visible) .wd-icon,
+  .auth-form-card button:is(:hover, :focus-visible):not(:disabled) .wd-icon,
+  .overview-next button:is(:hover, :focus-visible) .wd-icon {
+    transform: translateX(4px);
+  }
+  @keyframes garden-ink {
+    from { opacity: .14; }
+    to { opacity: 1; }
+  }
+  @keyframes garden-title {
+    from { opacity: .55; transform: translateY(11px); }
+  }
+  @keyframes garden-print-settle {
+    from { opacity: .46; transform: translateY(16px) rotate(-2.2deg); }
+  }
+  @keyframes garden-appear {
+    from { opacity: .78; }
+  }
+  @keyframes garden-result-in {
+    from { opacity: .65; transform: translateY(7px); }
+  }
+}

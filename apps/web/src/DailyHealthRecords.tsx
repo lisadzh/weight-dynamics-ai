@@ -182,7 +182,7 @@ function HealthRecordForm({ token, timezone, onSessionExpired, record, blocked =
         </div>)}
       </div>
     </fieldset>)}
-    <p className="time-hint">Сон і активність - у хвилинах; наприклад, 7 годин 30 хвилин сну = 450 хв. Стрес - ваша оцінка від 1 до 5.</p>
+    <p className="time-hint">Сон і активність – у хвилинах; наприклад, 7 годин 30 хвилин сну = 450 хв. Стрес – ваша оцінка від 1 до 5.</p>
     <label htmlFor={`${prefix}-note`}>Нотатка (необов’язково)</label>
     <textarea id={`${prefix}-note`} value={note} maxLength={500} rows={3} disabled={disabled}
       onChange={(event) => setNote(event.target.value)} />
@@ -302,7 +302,7 @@ function HistoryPage({ token, timezone, dateRange, offset, editingId, deletingId
   if (!data) return <p className="time-hint" role="status">Завантажуємо записи…</p>;
   if (data.total === 0) return <p className="health-empty">{from || to
     ? "За обраний період записів немає. Змініть дати або скиньте фільтр."
-    : "Щоденних записів ще немає. Додайте перший - достатньо одного показника."}</p>;
+    : "Щоденних записів ще немає. Додайте перший – достатньо одного показника."}</p>;
   return <>
     <div className="health-record-list">
       {data.items.map((record) => <article className={`health-record${editingId === record.id ? " health-record-editing" : ""}${deletingId === record.id ? " health-record-deleting" : ""}`} key={record.id}>
@@ -390,7 +390,7 @@ export default function DailyHealthRecords({ token, timezone, onSessionExpired, 
   function handleSaved(date: string, edited: boolean, dateChanged = false) {
     setEditingId(null); setDeletingId(null);
     const outsidePeriod = (appliedRange.from && date < appliedRange.from) || (appliedRange.to && date > appliedRange.to);
-    setSuccess(`Запис за ${formatDate(date)} ${edited ? "оновлено" : "збережено"}.${outsidePeriod ? " Запис поза обраним періодом - скиньте фільтр, щоб побачити його." : ""}`);
+    setSuccess(`Запис за ${formatDate(date)} ${edited ? "оновлено" : "збережено"}.${outsidePeriod ? " Запис поза обраним періодом – скиньте фільтр, щоб побачити його." : ""}`);
     if (!edited || dateChanged) setOffset(0);
     setRevision((value) => value + 1);
     onRecordSaved();
@@ -408,9 +408,8 @@ export default function DailyHealthRecords({ token, timezone, onSessionExpired, 
     window.requestAnimationFrame(() => historyHeading.current?.focus({ preventScroll: true }));
   }
   return <section className="daily-health" aria-labelledby="daily-health-title">
-    <p className="eyebrow">ВАШ ДЕНЬ У ДЕТАЛЯХ</p>
-    <h2 id="daily-health-title">Щоденні показники</h2>
-    <p className="time-hint">Необов’язкові записи для власного спостереження. Вони зберігаються у вашому кабінеті, але не змінюють поточний прогноз. Порожні поля можна залишити незаповненими.</p>
+    <h2 id="daily-health-title" className="visually-hidden">Щоденні показники</h2>
+    <p className="time-hint">Заповнюйте лише потрібні поля. Записи в щоденнику не впливають на прогноз ваги.</p>
     {success && <p className="success" role="status">{success}</p>}
     {success.startsWith("Запис за ") && (success.includes("збережено") || success.includes("оновлено")) && <ActionSticker key={revision} message="Ваш щоденник доповнено. Продовжуйте у своєму темпі." />}
     <details className="health-form-panel">
@@ -425,7 +424,7 @@ export default function DailyHealthRecords({ token, timezone, onSessionExpired, 
     </div>
     <details className="health-range"><summary>Фільтр за датою</summary>
     <form className="health-filters" onSubmit={applyFilters} aria-label="Фільтр щоденних записів за датою">
-      <p className="health-filter-title">Оберіть період</p>
+
       <div className="health-filter-fields">
         <div className="health-field">
           <label htmlFor={`${filterPrefix}-from`}>Від</label>
@@ -451,7 +450,7 @@ export default function DailyHealthRecords({ token, timezone, onSessionExpired, 
     </form></details>
     <p className="health-active-period" role="status">
       {appliedRange.from || appliedRange.to
-        ? `Період: ${appliedRange.from ? formatDate(appliedRange.from) : "від початку історії"} - ${appliedRange.to ? formatDate(appliedRange.to) : "без кінцевої дати"}`
+        ? `Період: ${appliedRange.from ? formatDate(appliedRange.from) : "від початку історії"} – ${appliedRange.to ? formatDate(appliedRange.to) : "без кінцевої дати"}`
         : "Період: усі записи"}
     </p>
     <HistoryPage key={`${revision}:${offset}`} token={token} timezone={timezone} dateRange={appliedRange} offset={offset}

@@ -62,7 +62,7 @@ async function request(path, { method = 'GET', body } = {}) {
       'Record date cannot be in the future for the user’s timezone.': 'Дата запису не може бути в майбутньому.',
       "Record date cannot be in the future for the user's timezone.": 'Дата запису не може бути в майбутньому.',
       'An activity date is already imported.': 'Одна з дат уже імпортована. Перевірте наявні пакети.',
-      'Invalid activity CSV.': 'Не вдалося прочитати CSV. Перевірте формат файлу.',
+      'Invalid activity CSV.': 'Не вдалося прочитати файл. Перевірте формат файлу.',
       'Invalid source timezone.': 'Перевірте часовий пояс, наприклад Europe/Kyiv.',
       'Activity CSV cannot exceed 2 MiB.': 'Розмір файлу не може перевищувати 2 МіБ.',
     };
@@ -145,7 +145,7 @@ async function loadAccounts(start = offset, query = filter) {
     open.className = 'quiet'; open.setAttribute('aria-label', `Відкрити ${user.email}`);
     row.insertCell().append(open);
   }
-  ui.page.textContent = result.items.length ? `${offset + 1}–${offset + result.items.length} із ${result.total}` : 'Записів немає';
+  ui.page.textContent = result.items.length ? `${offset + 1} – ${offset + result.items.length} із ${result.total}` : 'Записів немає';
   ui.prev.disabled = offset === 0;
   ui.next.disabled = offset + limit >= result.total;
   ui.accounts.hidden = ui.logout.hidden = false;
@@ -188,7 +188,7 @@ function openEditor(kind, start, item = null) {
   const zone = selected.profile?.timezone ?? 'UTC';
   const form = makeNode('form', '', 'record-editor');
   recordEditor = form;
-  form.append(makeNode('h4', item ? 'Редагувати запис' : kind === activityKind ? 'Імпортувати CSV' : 'Новий запис'));
+  form.append(makeNode('h4', item ? 'Редагувати запис' : kind === activityKind ? 'Імпортувати файл' : 'Новий запис'));
   if (kind === weightKind) {
     makeField(form, 'Дата й час (UTC)', 'measured_at', 'datetime-local', new Date(item?.measured_at ?? Date.now()).toISOString().slice(0, 19), { required: true, step: 1 });
     makeField(form, 'Вага, кг', 'weight_kg', 'number', item?.weight_kg, { required: true, min: 20, max: 500, step: .01 });
@@ -235,7 +235,7 @@ async function loadActivityDays(batchId, parent, start = 0) {
   const result = await request(`${base}/${selected.id}/${activityKind}/${batchId}/days?limit=${limit}&offset=${start}`);
   parent.replaceChildren();
   for (const item of result.items) {
-    const values = Object.entries(activityFields).map(([key, label]) => `${label}: ${item[key] == null ? '—' : `${item[key]} хв`}`);
+    const values = Object.entries(activityFields).map(([key, label]) => `${label}: ${item[key] == null ? 'не вказано' : `${item[key]} хв`}`);
     parent.append(makeNode('p', `${item.observation_date} · ${values.join(' · ')}`, 'record'));
   }
   const actions = makeNode('div', '', 'inline-actions');
@@ -251,9 +251,9 @@ async function loadRecords(kind, start = 0) {
   showSection(kind);
   const heading = makeNode('div', '', 'record-heading');
   heading.append(makeNode('h3', recordTitles[kind]));
-  if (!selected.is_admin) heading.append(makeButton(kind === activityKind ? '+ Імпортувати CSV' : '+ Додати запис', () => openEditor(kind, start)));
+  if (!selected.is_admin) heading.append(makeButton(kind === activityKind ? '+ Імпортувати файл' : '+ Додати запис', () => openEditor(kind, start)));
   ui.records.append(heading);
-  if (kind === activityKind) ui.records.append(makeNode('p', 'Якщо файл помилковий, видаліть його пакет і завантажте виправлений CSV.', 'account-note'));
+  if (kind === activityKind) ui.records.append(makeNode('p', 'Якщо файл помилковий, видаліть його пакет і завантажте виправлений файл.', 'account-note'));
   if (!result.items.length) ui.records.append(makeNode('p', 'Записів немає.', 'record'));
   for (const item of result.items) {
     const row = makeNode('article', '', 'record-row');

@@ -79,7 +79,7 @@ export default function RegisterForm({ onRegistered, onCancel }: Props) {
     } catch (caught: unknown) {
       if (controllerRef.current !== controller) return;
       if (timedOut) {
-        setError("Відповідь не надійшла вчасно. Обліковий запис міг бути створений - спробуйте увійти з цією поштою та паролем.");
+        setError("Відповідь не надійшла вчасно. Обліковий запис міг бути створений – спробуйте увійти з цією поштою та паролем.");
       } else if (caught instanceof TypeError) {
         setError("Не вдалося з’єднатися із сервером. Перевірте з’єднання й спробуйте ще раз.");
       } else {
@@ -103,7 +103,7 @@ export default function RegisterForm({ onRegistered, onCancel }: Props) {
       </div><div className="register-field">
       <label htmlFor={`${prefix}-email`}>Електронна пошта</label>
       <input id={`${prefix}-email`} name="email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false}
-        value={email} disabled={busy} placeholder="you@example.com" required onChange={(event) => setEmail(event.target.value)} />
+        value={email} disabled={busy} required onChange={(event) => setEmail(event.target.value)} />
       </div><div className="register-field">
       <label htmlFor={`${prefix}-password`}>Пароль</label>
       <input id={`${prefix}-password`} name="password" type={showPassword ? "text" : "password"} autoComplete="new-password"

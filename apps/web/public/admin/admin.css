@@ -75,3 +75,34 @@ footer { margin-top: 36px; border-top: 1px solid #c9d2bc; padding-top: 16px; col
 .danger-zone p { color: #613f3d; max-width: 68ch; }
 .danger-zone button.danger { background: #80383c; border-color: #80383c; }
 .danger-zone button.danger:hover:not(:disabled) { background: #63272b; }
+
+/* Same paper and sage palette as the main entry. */
+.page-title { margin-block: 28px 18px; }
+.entry { margin-inline: auto; }
+.entry-note { background: radial-gradient(ellipse at 30% 40%, #f0eedb, #e0e7d0); }
+.entry-note p { max-width: 32ch; }
+.masthead-actions a { text-underline-offset: .22em; }
+#accounts > .tools h2, #selected > .tools h2 { margin: 0; }
+#status:empty, .account-status:empty { display: none; }
+
+:root {
+  background:
+    url("../patterns/paper-grain.svg") repeat,
+    radial-gradient(ellipse at 100% 0, #ebd3c7 0, transparent 660px),
+    #f7f4e8;
+}
+.entry-note {
+  background:
+    url("../patterns/paper-grain.svg") repeat,
+    linear-gradient(90deg, #eaf0dccc, #eaf0dc52),
+    url("../patterns/garden-print.svg") center / 168px 168px repeat,
+    #dfe7cc;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .entry:not([hidden]), #accounts:not([hidden]), #selected:not([hidden]) {
+    animation: admin-paper-in 440ms ease-out;
+  }
+  @keyframes admin-paper-in {
+    from { opacity: .78; }
+  }
+}
