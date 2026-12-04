@@ -79,7 +79,7 @@ export default function RegisterForm({ onRegistered, onCancel }: Props) {
     } catch (caught: unknown) {
       if (controllerRef.current !== controller) return;
       if (timedOut) {
-        setError("Відповідь не надійшла вчасно. Обліковий запис міг бути створений - спробуйте увійти з цією поштою та паролем.");
+        setError("Відповідь не надійшла вчасно. Обліковий запис міг бути створений -- спробуйте увійти з цією поштою та паролем.");
       } else if (caught instanceof TypeError) {
         setError("Не вдалося з’єднатися із сервером. Перевірте з’єднання й спробуйте ще раз.");
       } else {

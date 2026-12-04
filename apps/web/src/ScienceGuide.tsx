@@ -9,7 +9,7 @@ export default function ScienceGuide() {
     {chapter === 0 && <div className="guide-chapter guide-basics">
       <article><span className="guide-number">01</span><div><h3>Зберігайте фактичні спостереження</h3><p>Додайте <strong>вагу, дату й час</strong>. Кілька вимірювань за одну дату об’єднуємо у денне середнє.</p></div></article>
       <article><span className="guide-number">02</span><div><h3>Використайте збережену історію</h3><p>Основний прогноз враховує <strong>історію ваги</strong>. Імпорт не потрібний. Профіль і ручний щоденник не змінюють цю оцінку.</p></div></article>
-      <article><span className="guide-number">03</span><div><h3>Порівняйте два розрахунки</h3><p>Модель оцінює вагу <strong>через 7 днів</strong>. Поруч - орієнтир «без зміни останньої денної ваги». Фактичний результат може відрізнятися від обох.</p></div></article>
+      <article><span className="guide-number">03</span><div><h3>Порівняйте два розрахунки</h3><p>Модель оцінює вагу <strong>через 7 днів</strong>. Поруч -- орієнтир «без зміни останньої денної ваги». Фактичний результат може відрізнятися від обох.</p></div></article>
       <article><span className="guide-number">04</span><div><h3>Подивіться, до чого чутливий результат</h3><p>Показуємо, як змінюється відповідь моделі при заміні одного показника опорним значенням. Це <strong>чутливість розрахунку</strong>, а не причина змін тіла.</p></div></article>
     </div>}
     {chapter === 1 && <div className="guide-chapter">

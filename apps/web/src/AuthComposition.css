@@ -1,8 +1,4 @@
 /* A desktop spread: introduction and a full print on the left, account access on the right. */
-.auth-page.page {
-  background: radial-gradient(ellipse at 29% 42%, #ebedda 0, transparent 56%), var(--paper);
-}
-
 .auth-layout, .auth-register .auth-layout {
   grid-template-columns: minmax(0, 1.65fr) minmax(325px, 1fr);
   gap: clamp(24px, 4vw, 68px);
@@ -97,11 +93,4 @@
 
 @media (max-height: 760px) {
   .auth-layout, .auth-register .auth-layout { min-height: calc(100dvh - 118px); padding-block: 24px; }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .auth-print { animation: print-appear .42s ease-out both; }
-  @keyframes print-appear {
-    from { opacity: 0; transform: translateY(7px); }
-  }
 }

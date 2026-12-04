@@ -145,7 +145,7 @@ async function loadAccounts(start = offset, query = filter) {
     open.className = 'quiet'; open.setAttribute('aria-label', `Відкрити ${user.email}`);
     row.insertCell().append(open);
   }
-  ui.page.textContent = result.items.length ? `${offset + 1}-${offset + result.items.length} із ${result.total}` : 'Записів немає';
+  ui.page.textContent = result.items.length ? `${offset + 1} -- ${offset + result.items.length} із ${result.total}` : 'Записів немає';
   ui.prev.disabled = offset === 0;
   ui.next.disabled = offset + limit >= result.total;
   ui.accounts.hidden = ui.logout.hidden = false;

@@ -8,6 +8,7 @@ import './JournalPolish.css'
 
 import './AuthComposition.css'
 import './EditorialPolish.css'
+import './GardenFinish.css'
 
 if (window.location.pathname === '/admin/' || window.location.pathname === '/admin') {
   window.location.replace('/admin/index.html')

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="216" height="216" viewBox="0 0 216 216">
+  <defs>
+    <g id="sprig" fill="none" stroke="#647248" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 67C25 55 27 33 45 12M21 53C11 50 7 42 5 35c10 2 17 7 16 18Zm7-12c3-10 13-14 23-11-6 10-13 13-23 11Zm6-13C24 23 23 13 25 6c9 5 12 12 9 22Zm7-10C44 7 52 3 61 3c-3 10-10 15-20 15Z"/>
+      <path d="m21 53-10-12m17 0 15-8m-9-5-7-15m14 5L54 8" stroke-opacity=".63"/>
+    </g>
+    <g id="flower" fill="none" stroke="#a76961" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 51c4-13 0-23-3-34m4 26c8-8 13-5 16-6-4 9-11 11-16 6Zm-2-9C9 35 5 29 3 24c10 0 15 3 18 10ZM18 17C9 17 7 9 10 5c4 0 7 2 9 5 0-6 4-9 7-9 3 5 1 11-2 14 4-3 7-2 10 0-5 7-12 8-16 2Z"/>
+    </g>
+  </defs>
+  <g opacity=".40">
+    <use href="#sprig" transform="translate(22 16) rotate(-17 27 35)"/>
+    <use href="#sprig" transform="translate(143 121) rotate(26 27 35)"/>
+    <use href="#flower" transform="translate(124 31) rotate(21 20 24)"/>
+    <use href="#flower" transform="translate(40 145) rotate(-29 20 24)"/>
+  </g>
+</svg>

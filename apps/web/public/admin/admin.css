@@ -84,3 +84,25 @@ footer { margin-top: 36px; border-top: 1px solid #c9d2bc; padding-top: 16px; col
 .masthead-actions a { text-underline-offset: .22em; }
 #accounts > .tools h2, #selected > .tools h2 { margin: 0; }
 #status:empty, .account-status:empty { display: none; }
+
+:root {
+  background:
+    url("../patterns/paper-grain.svg") repeat,
+    radial-gradient(ellipse at 100% 0, #ebd3c7 0, transparent 660px),
+    #f7f4e8;
+}
+.entry-note {
+  background:
+    url("../patterns/paper-grain.svg") repeat,
+    linear-gradient(90deg, #eaf0dccc, #eaf0dc52),
+    url("../patterns/garden-print.svg") center / 168px 168px repeat,
+    #dfe7cc;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .entry:not([hidden]), #accounts:not([hidden]), #selected:not([hidden]) {
+    animation: admin-paper-in 210ms ease-out;
+  }
+  @keyframes admin-paper-in {
+    from { opacity: .83; }
+  }
+}
